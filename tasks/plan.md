@@ -1,6 +1,6 @@
 # 执行计划
 
-项目：序造 XuZao｜开始：2026-11-03｜当前：2026-11-23｜版本：0.3.0
+项目：序造 XuZao｜开始：2026-11-03｜当前：2026-11-28｜版本：0.4.0
 
 ## 1. 目标与交付定义
 
@@ -31,7 +31,7 @@
 
 - 阅读任务书、范围矩阵、验收场景与文档样例。
 - 确定栈：Node 24 + TS ESM + Fastify 5 + Prisma 7 + PostgreSQL 18 + React 19 + Vite 6。
-- 确定单产品 M 闭环；F 只选 R01F、R20F、R23F。
+- 确定单产品 M 闭环；F 项以 `docs/feature-status.md` 为准（0.4.0 已验收 14 项 F）。
 
 ### P1 骨架与身份（已完成）
 
@@ -63,8 +63,8 @@
 
 ### P5 文档与交付（进行中）
 
-- 已完成：docs/README、architecture、api-contract、data-dictionary、state-and-quantity、permissions、feature-status、operations、traceability、ADR×3；根 README、PRD、AGENTS、CONSTRAINTS、CHANGELOG。
-- 进行中：tests/README 与报告、tasks/todo 收尾、交付包清理与自检。
+- 已完成：docs/README、architecture、api-contract、data-dictionary、state-and-quantity、permissions、feature-status、operations、traceability、ADR-0001～0005；根 README、PRD、AGENTS、CONSTRAINTS、CHANGELOG。
+- 进行中：交付包清理与最终打包核对。
 
 ## 4. 风险与应对
 

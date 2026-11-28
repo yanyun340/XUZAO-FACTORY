@@ -6,6 +6,8 @@ import { startAttachmentCleanupJob, startDueDateReminderJob } from './jobs/sched
 const app = buildApp();
 
 let shuttingDown = false;
+let stopDueReminders: (() => void) | null = null;
+let stopAttachmentCleanup: (() => void) | null = null;
 
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
@@ -13,6 +15,8 @@ async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'server.shutting_down');
 
   try {
+    stopDueReminders?.();
+    stopAttachmentCleanup?.();
     await app.close();
     await disconnectDatabase();
     process.exit(0);
@@ -45,6 +49,6 @@ try {
 
 // 交期提醒：启动时补跑一次，之后每小时一次；测试环境不启用
 if (!config.isTest) {
-  startDueDateReminderJob(app.log);
-  startAttachmentCleanupJob(app.log);
+  stopDueReminders = startDueDateReminderJob(app.log);
+  stopAttachmentCleanup = startAttachmentCleanupJob(app.log);
 }

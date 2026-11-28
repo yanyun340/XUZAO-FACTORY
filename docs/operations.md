@@ -91,7 +91,7 @@ npm run start -w backend
 ## 5. 测试
 
 ```bash
-npm test             # backend Vitest，16 个文件 / 166 个用例
+npm test             # backend Vitest，16 个文件 / 178 个用例
 ```
 
 - 测试库来自 `TEST_DATABASE_URL`，`config.ts` 强制库名包含 `test`；未配置、指向开发库或库名不含 `test` 都会直接失败。
@@ -99,7 +99,7 @@ npm test             # backend Vitest，16 个文件 / 166 个用例
 - `fileParallelism: false`，避免多个文件同时清库。
 - 前端：`npm run build -w frontend` 会执行 `tsc --noEmit` 与 Vite 构建。
 
-最近一次执行结果见 `tests/reports/2026-11-14-backend-tests.md`。
+最近一次执行结果见 `tests/reports/2026-11-28-security-quality-fixes.md`。
 
 ## 6. 备份
 
@@ -113,13 +113,13 @@ BACKUP_DIR=D:/xuzao-backups npm run backup
 产物：
 
 ```text
-backups/xuzao-backup-2026-11-04T14-00-47.json      # 28 张表的逻辑数据 + counts + checksum
-backups/xuzao-backup-2026-11-04T14-00-47.json.assets/  # 附件文件
+backups/xuzao-backup-2026-11-28T14-07-13.json      # 32 张表的逻辑数据 + counts + checksum
+backups/xuzao-backup-2026-11-28T14-07-13.json.assets/  # 附件文件
 ```
 
 规则：
 
-- 每个表逐行导出，`checksum` 覆盖 `{database, counts, tables, assets}`，不含导出时间，因此同一数据多次导出校验和一致。
+- 全部 32 张表在 `RepeatableRead` 一致性事务快照内导出（`qc_records` 按 `round, createdAt` 排序），`checksum` 覆盖 `{database, counts, tables, assets}`，不含导出时间。
 - 附件缺失时**拒绝**生成备份，避免得到“看起来成功但不完整”的包。
 - 备份文件包含业务数据，需按敏感数据处理，不能提交到仓库。
 
@@ -127,17 +127,17 @@ backups/xuzao-backup-2026-11-04T14-00-47.json.assets/  # 附件文件
 
 ```bash
 cd backend
-npm run restore -- backups/xuzao-backup-2026-11-04T14-00-47.json \
-  --target "postgresql://postgres:postgres@127.0.0.1:55432/xuzao_restore_verify_20261104" \
-  --upload-dir "storage/uploads-restore-verify-20261104"
+npm run restore -- backups/xuzao-backup-2026-11-28T14-07-13.json \
+  --target "postgresql://postgres:postgres@127.0.0.1:55432/xuzao_restore_verify_20261128" \
+  --upload-dir "storage/uploads-restore-verify-20261128"
 ```
 
 脚本会：
 
 1. 校验备份格式与全局 SHA-256。
-2. 目标库不存在则创建；存在且有订单数据时默认拒绝，只有显式 `--force` 才清空。
+2. 目标库不存在则创建；存在且全表任一业务表有数据时默认拒绝，只有显式 `--force` 才清空。
 3. 执行 `prisma migrate deploy`。
-4. 按外键顺序写入 28 张表，逐表核对行数。
+4. 在单个 Prisma 事务内清空（若 `--force`）并按外键顺序写入 32 张表，事务提交后逐表核对行数。
 5. 把附件写入隔离目录，逐个校验大小与 SHA-256；目标已有同名不同内容文件时失败。
 
 安全护栏：
@@ -150,7 +150,7 @@ npm run restore -- backups/xuzao-backup-2026-11-04T14-00-47.json \
 | 附件目录不含 `restore/verify/test` | 拒绝执行 |
 | 目标库已有数据且未加 `--force` | 拒绝覆盖 |
 
-演练记录：`tests/reports/2026-11-04-backup-restore.md`（602 行、28 张表、2 个附件，全部一致）。
+演练记录：`tests/reports/2026-11-28-backup-restore.md`（2329 行、32 张表、3 个附件，全部一致）。
 
 ## 8. 定时任务
 

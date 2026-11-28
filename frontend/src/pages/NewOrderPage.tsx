@@ -6,8 +6,10 @@ import { useAuth } from '../auth/AuthContext';
 import { ArrowLeft, ArrowUpRight, CloseIcon, PlusIcon } from '../components/Icons';
 import { Button, Field, InlineNotice, SectionHeading } from '../components/ui';
 import { formatMoney, todayDateInput } from '../lib/format';
+import { generateUuid } from '../lib/uuid';
 
-const DRAFT_KEY = 'xuzao.orderDraft.v1';
+const LEGACY_DRAFT_KEY = 'xuzao.orderDraft.v1';
+const draftKeyFor = (userId: string) => `xuzao.orderDraft.v2:${userId}`;
 const MAX_ITEMS = 10;
 
 interface DraftItem {
@@ -33,7 +35,7 @@ function addDays(date: string, days: number): string {
 
 function emptyItem(): DraftItem {
   return {
-    key: crypto.randomUUID(),
+    key: generateUuid(),
     productName: '',
     spec: '',
     quantity: '',
@@ -50,9 +52,10 @@ function initialDraft(): Draft {
   };
 }
 
-function loadDraft(): Draft | null {
+function loadDraft(key: string | null): Draft | null {
+  if (!key) return null;
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<Draft>;
     if (!Array.isArray(parsed.items) || parsed.items.length === 0) return null;
@@ -83,7 +86,8 @@ function loadDraft(): Draft | null {
 export function NewOrderPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const initial = useMemo(loadDraft, []);
+  const draftKey = user?.role === 'ADMIN' ? draftKeyFor(user.id) : null;
+  const initial = useMemo(() => loadDraft(draftKey), [draftKey]);
   const [draft, setDraft] = useState<Draft>(() => initial ?? initialDraft());
   const [restored, setRestored] = useState(initial !== null);
 
@@ -116,8 +120,15 @@ export function NewOrderPage() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  }, [draft]);
+    try {
+      localStorage.removeItem(LEGACY_DRAFT_KEY);
+      if (draftKey) {
+        localStorage.setItem(draftKey, JSON.stringify(draft));
+      }
+    } catch {
+      /* 忽略隐私模式或配额限制 */
+    }
+  }, [draft, draftKey]);
 
   const selectedCustomer = customers.find((customer) => customer.id === draft.customerId) ?? null;
 
@@ -247,7 +258,7 @@ export function NewOrderPage() {
     const key =
       attemptRef.current?.hash === hash
         ? attemptRef.current.key
-        : `order-${crypto.randomUUID()}`;
+        : `order-${generateUuid()}`;
     attemptRef.current = { hash, key };
 
     setSubmitting(true);
@@ -255,7 +266,7 @@ export function NewOrderPage() {
       const created = await apiPost<OrderDetail>('/orders', payload, {
         'Idempotency-Key': key,
       });
-      localStorage.removeItem(DRAFT_KEY);
+      if (draftKey) localStorage.removeItem(draftKey);
       navigate(`/orders/${created.id}`, { replace: true, state: { justCreated: true } });
     } catch (caught) {
       if (caught instanceof ApiError) {
@@ -276,7 +287,7 @@ export function NewOrderPage() {
   };
 
   const clearDraft = () => {
-    localStorage.removeItem(DRAFT_KEY);
+    if (draftKey) localStorage.removeItem(draftKey);
     setDraft(initialDraft());
     setRestored(false);
     setErrors({});

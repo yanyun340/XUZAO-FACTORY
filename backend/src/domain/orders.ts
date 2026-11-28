@@ -437,11 +437,12 @@ export function toOrderDetail(
               completedQty: sumActive(production.feedbacks),
               unitPrice: showMoney ? production.unitPrice.toFixed(2) : null,
               unitPriceVisible: production.unitPriceVisible,
-              // R08F：任务级开关，或“本部门 + 部门开关”同时成立时，现场人员才看得到工艺价。
+              // R08F：仅本部门生产角色，在任务级开关或本部门开关开启时可见工艺单价。
               unitPriceForWorker:
-                !showMoney &&
-                (production.unitPriceVisible ||
-                  (departmentPriceVisible && production.departmentId === departmentId))
+                role === 'PRODUCTION' &&
+                departmentId !== null &&
+                production.departmentId === departmentId &&
+                (production.unitPriceVisible || departmentPriceVisible)
                   ? production.unitPrice.toFixed(2)
                   : null,
               dueDate: production.dueDate ? toDateOnly(production.dueDate) : null,

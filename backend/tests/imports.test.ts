@@ -163,4 +163,47 @@ describe('Excel 导入（R18F）', () => {
     const forbidden = await preflight('customer', valid, logisticsCookie);
     expect(forbidden.statusCode).toBe(403);
   });
+
+  it('commit 同键重放不重复写入，并发不同键提交仅一次成功', async () => {
+    const content1 = await workbook(
+      ['名称', '联系人', '电话', '编码'],
+      [['幂等客户', '李工', '13800000099', 'CUS-IMP-IDEM-1']],
+    );
+    const pre1 = await preflight('customer', content1);
+    const batch1 = pre1.json().data.batchId as string;
+
+    const idemKey = 'import-commit-idem-0001';
+    const first = await api(app, adminCookie)(
+      'POST',
+      '/api/v1/imports/customer/commit',
+      { batchId: batch1 },
+      { 'idempotency-key': idemKey },
+    );
+    expect(first.status).toBe(200);
+
+    const replay = await api(app, adminCookie)(
+      'POST',
+      '/api/v1/imports/customer/commit',
+      { batchId: batch1 },
+      { 'idempotency-key': idemKey },
+    );
+    expect(replay.status).toBe(200);
+    expect(replay.headers['idempotent-replayed']).toBe('true');
+    expect(await prisma.customer.count({ where: { code: 'CUS-IMP-IDEM-1' } })).toBe(1);
+
+    const content2 = await workbook(
+      ['名称', '联系人', '电话', '编码'],
+      [['并发客户', '陈工', '13800000088', 'CUS-IMP-CONC-1']],
+    );
+    const pre2 = await preflight('customer', content2);
+    const batch2 = pre2.json().data.batchId as string;
+
+    const [a, b] = await Promise.all([
+      api(app, adminCookie)('POST', '/api/v1/imports/customer/commit', { batchId: batch2 }),
+      api(app, adminCookie)('POST', '/api/v1/imports/customer/commit', { batchId: batch2 }),
+    ]);
+    const statuses = [a.status, b.status].sort((x, y) => x - y);
+    expect(statuses).toEqual([200, 409]);
+    expect(await prisma.customer.count({ where: { code: 'CUS-IMP-CONC-1' } })).toBe(1);
+  });
 });

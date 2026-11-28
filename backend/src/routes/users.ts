@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { hashPassword } from '../auth/password.ts';
 import { toDeviceDto } from '../auth/device.ts';
 import { authenticate, authContext, requireAdmin } from '../auth/guards.ts';
-import { revokeAllSessions } from '../auth/session.ts';
 import { prisma } from '../db.ts';
 import { DeviceStatus, Role } from '../generated/prisma/enums.ts';
 import { Errors } from '../errors.ts';
@@ -78,7 +77,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
           department: { select: { id: true, code: true, name: true, category: true } },
           _count: {
             select: {
-              sessions: { where: { revokedAt: null } },
+              sessions: { where: { revokedAt: null, expiresAt: { gt: new Date() } } },
               devices: { where: { status: 'ACTIVE' } },
             },
           },
@@ -310,22 +309,32 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       const target = await prisma.adminUser.findUnique({ where: { id } });
       if (!target) throw Errors.notFound('用户不存在', 'USER_NOT_FOUND');
 
-      const activeSessions = await prisma.session.count({ where: { userId: id, revokedAt: null } });
-      await revokeAllSessions(id);
-
-      await prisma.auditLog.create({
-        data: {
+      const revokedCount = await prisma.$transaction(async (tx) => {
+        const now = new Date();
+        const result = await tx.session.updateMany({
+          where: { userId: id, revokedAt: null, expiresAt: { gt: now } },
+          data: { revokedAt: now },
+        });
+        await tx.session.updateMany({
+          where: { userId: id, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        await tx.adminUser.update({
+          where: { id },
+          data: { sessionVersion: { increment: 1 } },
+        });
+        await writeAudit(tx, {
           requestId: request.id,
           actorId: auth.user.id,
           action: 'user.sessions.revoke',
           resourceType: 'user',
           resourceId: id,
-          result: 'SUCCESS',
-          afterJson: { revokedSessions: activeSessions },
-        },
+          after: { revokedSessions: result.count },
+        });
+        return result.count;
       });
 
-      return ok(reply, { revoked: activeSessions });
+      return ok(reply, { revoked: revokedCount });
     },
   );
 

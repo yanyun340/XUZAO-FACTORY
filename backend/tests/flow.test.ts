@@ -460,4 +460,62 @@ describe('时间线与审计', () => {
     const response = await logistics('GET', '/api/v1/audit-logs');
     expect(response.status).toBe(403);
   });
+
+  it('跨订单/资源复用同一个 Idempotency-Key 返回 409', async () => {
+    const order1 = await createOrder();
+    const order2 = await createOrder();
+    const p1 = await admin('POST', `/api/v1/orders/${order1.id}/purchase`, {
+      supplierId: fx.supplierId,
+      partId: fx.partId,
+      quantity: 100,
+      unitPrice: '2.10',
+    });
+    const p2 = await admin('POST', `/api/v1/orders/${order2.id}/purchase`, {
+      supplierId: fx.supplierId,
+      partId: fx.partId,
+      quantity: 100,
+      unitPrice: '2.10',
+    });
+    expect(p1.status).toBe(201);
+    expect(p2.status).toBe(201);
+
+    const sharedKey = 'cross-resource-key-01';
+    const first = await logistics(
+      'POST',
+      `/api/v1/purchases/${p1.body.data.flow.purchase.id}/arrivals`,
+      { quantity: 10 },
+      { 'idempotency-key': sharedKey },
+    );
+    expect(first.status).toBe(201);
+
+    const reusedOnOtherPurchase = await logistics(
+      'POST',
+      `/api/v1/purchases/${p2.body.data.flow.purchase.id}/arrivals`,
+      { quantity: 10 },
+      { 'idempotency-key': sharedKey },
+    );
+    expect(reusedOnOtherPurchase.status).toBe(409);
+    expect(reusedOnOtherPurchase.body.error?.code).toBe('IDEMPOTENCY_KEY_REUSED');
+  });
+
+  it('不同幂等键并发到货受订单行锁保护，不会超量到货', async () => {
+    const order = await createOrder();
+    const purchase = await admin('POST', `/api/v1/orders/${order.id}/purchase`, {
+      supplierId: fx.supplierId,
+      partId: fx.partId,
+      quantity: 100,
+      unitPrice: '2.10',
+    });
+    const purchaseId = purchase.body.data.flow.purchase.id as string;
+
+    const [a, b] = await Promise.all([
+      logistics('POST', `/api/v1/purchases/${purchaseId}/arrivals`, { quantity: 60 }),
+      logistics('POST', `/api/v1/purchases/${purchaseId}/arrivals`, { quantity: 60 }),
+    ]);
+    const statuses = [a.status, b.status].sort((x, y) => x - y);
+    expect(statuses).toEqual([201, 422]);
+
+    const detail = await admin('GET', `/api/v1/orders/${order.id}`);
+    expect(detail.body.data.flow.quantities.arrivedQty).toBe(60);
+  });
 });

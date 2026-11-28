@@ -1,3 +1,5 @@
+import { generateUuid } from './uuid';
+
 const STORAGE_KEY = 'xuzao_device_id';
 const PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
@@ -11,16 +13,12 @@ export function getDeviceId(): string {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored && PATTERN.test(stored)) return stored;
 
-    const generated =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `dv-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-
+    const generated = generateUuid();
     window.localStorage.setItem(STORAGE_KEY, generated);
     return generated;
   } catch {
     // localStorage 被禁用（隐私模式等）：退化成一次性的内存值，刷新即变新设备。
-    return `ephemeral-${Date.now().toString(36)}`;
+    return `ephemeral-${generateUuid()}`;
   }
 }
 

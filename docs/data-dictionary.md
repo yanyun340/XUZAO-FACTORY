@@ -40,6 +40,7 @@
 | `tokenHash` | string | 32 字节 token 的 SHA-256 | UNIQUE |
 | `userId` | uuid | 所属用户 | FK，索引 |
 | `deviceId` | uuid? | 签发时使用的受控设备；历史会话为空 | FK `devices` |
+| `sessionVersion` | int，0 | 签发时记录的用户会话版本，请求校验需与 `admin_users.sessionVersion` 一致 | |
 | `expiresAt` | datetime | 过期时间（默认 168h） | |
 | `revokedAt` | datetime? | 主动撤销时间 | |
 | `createdAt` | datetime | 签发时间 | |

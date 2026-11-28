@@ -10,6 +10,7 @@ import type {
   Supplier,
 } from '../api/types';
 import { ACTION_LABEL, formatDateTime, formatMoney } from '../lib/format';
+import { generateUuid } from '../lib/uuid';
 import { toast } from './Toast';
 import { ArrowRight, CheckIcon } from './Icons';
 import { Button, Field, InlineNotice } from './ui';
@@ -769,7 +770,7 @@ export function FlowPanel({ order, onUpdated, focusAction }: PanelProps) {
     setPending(action);
     setError(null);
     if (!keyRef.current || keyRef.current.action !== action) {
-      keyRef.current = { action, key: crypto.randomUUID() };
+      keyRef.current = { action, key: generateUuid() };
     }
     try {
       const next = await apiPost<OrderDetail>(path, body, {
@@ -954,7 +955,7 @@ export function PriceVisibilityControl({
     setBusy(true);
     setError(null);
     try {
-      if (!priceKeyRef.current) priceKeyRef.current = crypto.randomUUID();
+      if (!priceKeyRef.current) priceKeyRef.current = generateUuid();
       const result = await apiPatch<{ unitPriceVisible: boolean }>(
         `/productions/${production.id}/price-visibility`,
         { visible: !production.unitPriceVisible },

@@ -150,7 +150,17 @@ export function buildApp(): FastifyInstance {
 
     const statusCode = (error as { statusCode?: unknown }).statusCode;
     if (statusCode === 413) {
-      return fail(reply, 413, 'PAYLOAD_TOO_LARGE', '请求体超过 1MB 限制');
+      const code = (error as { code?: unknown }).code;
+      const isUpload =
+        code === 'FST_REQ_FILE_TOO_LARGE' ||
+        request.url.includes('/attachments') ||
+        request.url.includes('/imports');
+      return fail(
+        reply,
+        413,
+        'PAYLOAD_TOO_LARGE',
+        isUpload ? '上传文件超过大小限制' : '请求体超过 1MB 限制',
+      );
     }
 
     request.log.error({ err: error, requestId: request.id }, 'request.unhandled');

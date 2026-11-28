@@ -67,12 +67,12 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="orders" element={<OrdersPage />} />
-            <Route path="orders/new" element={<NewOrderPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
             <Route path="inventory" element={<InventoryPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="base-data" element={<BaseDataPage />} />
             <Route element={<RequireAdmin />}>
+              <Route path="orders/new" element={<NewOrderPage />} />
               <Route path="exceptions" element={<ExceptionsPage />} />
               <Route path="audit" element={<AuditLogPage />} />
               <Route path="users" element={<UsersPage />} />

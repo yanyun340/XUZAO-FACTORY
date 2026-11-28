@@ -12,7 +12,7 @@ import { writeAudit } from '../lib/audit.ts';
 import { isWithinUndoWindow, now, undoableUntil } from '../lib/clock.ts';
 import { recordEvent } from '../lib/events.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
-import { finish, loadOrder } from './flow.ts';
+import { finish, loadOrder, lockOrder } from './flow.ts';
 
 type Tx = Prisma.TransactionClient;
 
@@ -418,6 +418,8 @@ async function applyVoid(
   reason: string,
 ) {
   const auth = authContext(request);
+  const initial = await adapter.load(tx, id);
+  await lockOrder(tx, initial.orderId);
   const record = await adapter.load(tx, id);
   if (record.voidedAt) {
     throw Errors.conflict('RECORD_ALREADY_VOIDED', `该${adapter.label}记录已作废，不能重复操作`);
@@ -510,7 +512,7 @@ export async function recordUndoRoutes(app: FastifyInstance): Promise<void> {
           actorId: auth.user.id,
           operation: `${adapter.kind}.undo`,
           key: request.headers['idempotency-key'],
-          body: { id, ...body },
+          body: { resourceId: id, payload: body },
           handler: async (tx) => {
             return applyVoid(tx, request, adapter, 'undo', id, '');
           },
@@ -533,7 +535,7 @@ export async function recordUndoRoutes(app: FastifyInstance): Promise<void> {
           actorId: auth.user.id,
           operation: `${adapter.kind}.correct`,
           key: request.headers['idempotency-key'],
-          body: { id, reason: body.reason },
+          body: { resourceId: id, payload: { reason: body.reason } },
           handler: async (tx) => {
             return applyVoid(tx, request, adapter, 'correct', id, body.reason);
           },

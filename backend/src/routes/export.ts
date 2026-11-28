@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { authenticate, requireAdmin } from '../auth/guards.ts';
 import { prisma } from '../db.ts';
+import { Prisma } from '../generated/prisma/client.ts';
 import { OrderStatus } from '../generated/prisma/enums.ts';
 import { buildWorkbook, sendXlsx, type XlsxColumn } from '../lib/export-workbook.ts';
 import { shanghaiDateKey } from '../lib/time.ts';
@@ -82,8 +83,8 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
       const rows = orders.map((order) => {
         const totalQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
         const totalAmount = order.items.reduce(
-          (sum, item) => sum + Number(item.unitPrice) * item.quantity,
-          0,
+          (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
+          new Prisma.Decimal(0),
         );
 
         return [
@@ -94,7 +95,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
           STATUS_LABELS[order.status] ?? order.status,
           order.items.map((item) => `${item.productName} / ${item.spec} × ${item.quantity}`).join('；'),
           totalQuantity,
-          totalAmount,
+          Number(totalAmount.toFixed(2)),
           timestamp(order.createdAt),
           order.completedAt ? timestamp(order.completedAt) : '',
         ];

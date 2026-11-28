@@ -5,6 +5,7 @@ import type { OrderDetail, UndoMeta, VoidMeta } from '../api/types';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useExitClose } from '../hooks/useExitClose';
 import { formatDateTime } from '../lib/format';
+import { generateUuid } from '../lib/uuid';
 import { toast } from './Toast';
 import { Button, InlineNotice } from './ui';
 
@@ -206,7 +207,7 @@ function CorrectDialog({
     setBusy(true);
     setError(null);
     try {
-      if (!keyRef.current) keyRef.current = crypto.randomUUID();
+      if (!keyRef.current) keyRef.current = generateUuid();
       const detail = await apiPost<OrderDetail>(
         `/${row.kind}/${row.id}/correct`,
         { reason: trimmed },
@@ -249,7 +250,10 @@ function CorrectDialog({
             maxLength={200}
             data-autofocus
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => {
+              keyRef.current = '';
+              setReason(event.target.value);
+            }}
             placeholder="例如：现场录错，实际到货 80 件"
           />
           <span className="field__hint">{trimmed.length} / 200</span>
@@ -294,7 +298,7 @@ export function RecordsPanel({
     setBusy(true);
     setError(null);
     try {
-      if (!keysRef.current[row.key]) keysRef.current[row.key] = crypto.randomUUID();
+      if (!keysRef.current[row.key]) keysRef.current[row.key] = generateUuid();
       const detail = await apiPost<OrderDetail>(
         `/${row.kind}/${row.id}/undo`,
         {},

@@ -11,6 +11,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../src/config.ts';
 import { prisma } from '../src/db.ts';
+import { Prisma } from '../src/generated/prisma/client.ts';
 import { assetsDirOf, type BackupAsset } from './backup-format.ts';
 import { TABLES, type BackupDb } from './backup-tables.ts';
 
@@ -71,16 +72,30 @@ export function payloadChecksum(payload: {
 }
 
 async function main() {
-  const db = prisma as unknown as BackupDb;
   const tables: Record<string, unknown[]> = {};
   const counts: Record<string, number> = {};
 
-  for (const table of TABLES) {
-    const rows = await db[table.delegate].findMany();
-    tables[table.name] = rows;
-    counts[table.name] = rows.length;
-    console.log(`  ${table.name.padEnd(24)} ${String(rows.length).padStart(5)}`);
-  }
+  await prisma.$transaction(
+    async (tx) => {
+      const db = tx as unknown as BackupDb;
+      for (const table of TABLES) {
+        const rows =
+          table.name === 'qc_records'
+            ? await db[table.delegate].findMany({
+                orderBy: [{ round: 'asc' }, { createdAt: 'asc' }],
+              })
+            : await db[table.delegate].findMany();
+        tables[table.name] = rows;
+        counts[table.name] = rows.length;
+        console.log(`  ${table.name.padEnd(24)} ${String(rows.length).padStart(5)}`);
+      }
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 60_000,
+      maxWait: 10_000,
+    },
+  );
 
   const outDir = path.resolve(process.cwd(), process.env.BACKUP_DIR ?? 'backups');
   await mkdir(outDir, { recursive: true });

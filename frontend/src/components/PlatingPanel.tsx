@@ -3,6 +3,7 @@ import { ApiError, apiDelete, apiGet, apiGetPage, apiPatch, apiPost } from '../a
 import type { OrderDetail, PlatingOrderFlow, Supplier } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { formatDateTime, formatMoney } from '../lib/format';
+import { generateUuid } from '../lib/uuid';
 import { Button, Field, InlineNotice } from './ui';
 
 const STATUS_LABEL: Record<PlatingOrderFlow['status'], string> = {
@@ -41,7 +42,7 @@ export function PlatingPanel({
    */
   const keysRef = useRef<Record<string, string>>({});
   const keyFor = (tag: string) => {
-    if (!keysRef.current[tag]) keysRef.current[tag] = crypto.randomUUID();
+    if (!keysRef.current[tag]) keysRef.current[tag] = generateUuid();
     return keysRef.current[tag];
   };
 

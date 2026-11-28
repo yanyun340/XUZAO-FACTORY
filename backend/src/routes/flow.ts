@@ -81,6 +81,10 @@ const shipmentSchema = z.object({ quantity: positiveInt });
 
 const emptyBody = z.object({}).passthrough().optional();
 
+export async function lockOrder(tx: Tx, orderId: string): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM "orders" WHERE "id" = ${orderId}::uuid FOR UPDATE`;
+}
+
 export async function loadOrder(tx: Tx, orderId: string) {
   const order = await tx.order.findUnique({
     where: { id: orderId },
@@ -138,8 +142,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'purchase.create',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'PENDING_PURCHASE') throw statusError(order.status, 'PENDING_PURCHASE');
         if (order.purchaseOrders.length > 0) {
@@ -233,8 +238,15 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'arrival.create',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        const purchaseRef = await tx.purchaseOrder.findUnique({
+          where: { id },
+          select: { orderId: true },
+        });
+        if (!purchaseRef) throw Errors.notFound('采购单不存在', 'PURCHASE_NOT_FOUND');
+        await lockOrder(tx, purchaseRef.orderId);
+
         const purchase = await tx.purchaseOrder.findUnique({
           where: { id },
           include: { items: { include: { arrivals: true } }, order: true },
@@ -323,8 +335,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         actorId: auth.user.id,
         operation: 'plating.create',
         key: request.headers['idempotency-key'],
-        body,
+        body: { resourceId: id, payload: body },
         handler: async (tx) => {
+          await lockOrder(tx, id);
           const order = await loadOrder(tx, id);
           if (order.status !== 'PURCHASING') throw statusError(order.status, 'PURCHASING');
 
@@ -424,8 +437,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         actorId: auth.user.id,
         operation: 'plating.update',
         key: request.headers['idempotency-key'],
-        body,
+        body: { resourceId: id, payload: body },
         handler: async (tx) => {
+          const platingRef = await loadPlating(tx, id);
+          await lockOrder(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status !== 'PENDING') {
             throw Errors.conflict('PLATING_LOCKED', '电镀单已发送，不能再修改');
@@ -477,6 +492,8 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       const { id } = idParam.parse(request.params);
 
       const data = await prisma.$transaction(async (tx) => {
+        const platingRef = await loadPlating(tx, id);
+        await lockOrder(tx, platingRef.orderId);
         const plating = await loadPlating(tx, id);
         if (plating.status !== 'PENDING') {
           throw Errors.conflict('PLATING_LOCKED', '电镀单已发送，不能删除');
@@ -508,8 +525,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         actorId: auth.user.id,
         operation: 'plating.send',
         key: request.headers['idempotency-key'],
-        body: { id },
+        body: { resourceId: id },
         handler: async (tx) => {
+          const platingRef = await loadPlating(tx, id);
+          await lockOrder(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status !== 'PENDING') {
             throw Errors.conflict(
@@ -566,8 +585,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         actorId: auth.user.id,
         operation: 'plating.receive',
         key: request.headers['idempotency-key'],
-        body: { id },
+        body: { resourceId: id },
         handler: async (tx) => {
+          const platingRef = await loadPlating(tx, id);
+          await lockOrder(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status === 'PENDING') {
             throw Errors.conflict('PLATING_NOT_SENT', '电镀单尚未发送，不能直接收货');
@@ -623,8 +644,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'production.dispatch',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'PURCHASING') throw statusError(order.status, 'PURCHASING');
         if (order.productions.length > 0) {
@@ -736,8 +758,15 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'production.feedback',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        const prodRef = await tx.productionOrder.findUnique({
+          where: { id },
+          select: { orderId: true },
+        });
+        if (!prodRef) throw Errors.notFound('生产任务不存在', 'PRODUCTION_NOT_FOUND');
+        await lockOrder(tx, prodRef.orderId);
+
         const production = await tx.productionOrder.findUnique({
           where: { id },
           include: { feedbacks: true, order: true },
@@ -808,8 +837,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'qc.dispatch',
       key: request.headers['idempotency-key'],
-      body: { orderId: id },
+      body: { resourceId: id },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'IN_PRODUCTION') throw statusError(order.status, 'IN_PRODUCTION');
 
@@ -862,8 +892,15 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'qc.record',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        const prodRef = await tx.productionOrder.findUnique({
+          where: { id },
+          select: { orderId: true },
+        });
+        if (!prodRef) throw Errors.notFound('生产任务不存在', 'PRODUCTION_NOT_FOUND');
+        await lockOrder(tx, prodRef.orderId);
+
         const production = await tx.productionOrder.findUnique({
           where: { id },
           include: {
@@ -1015,8 +1052,15 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'qc.decide',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        const qcRef = await tx.qCRecord.findUnique({
+          where: { id },
+          select: { productionOrder: { select: { orderId: true } } },
+        });
+        if (!qcRef) throw Errors.notFound('质检记录不存在', 'QC_RECORD_NOT_FOUND');
+        await lockOrder(tx, qcRef.productionOrder.orderId);
+
         const record = await tx.qCRecord.findUnique({
           where: { id },
           include: {
@@ -1027,6 +1071,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
           },
         });
         if (!record) throw Errors.notFound('质检记录不存在', 'QC_RECORD_NOT_FOUND');
+        if (record.voidedAt) {
+          throw Errors.conflict('QC_RECORD_VOIDED', '该质检记录已作废，不能再做决策');
+        }
         const order = record.productionOrder.order;
         if (order.status !== 'PENDING_QC') throw statusError(order.status, 'PENDING_QC');
         if (record.decision) throw Errors.conflict('QC_ALREADY_DECIDED', '该质检记录已有决策');
@@ -1146,8 +1193,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'packing.dispatch',
       key: request.headers['idempotency-key'],
-      body: { orderId: id },
+      body: { resourceId: id },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'QC_DONE') throw statusError(order.status, 'QC_DONE');
         const quantities = computeQuantities(order);
@@ -1195,8 +1243,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'packing.record',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'PACKING') throw statusError(order.status, 'PACKING');
         const quantities = computeQuantities(order);
@@ -1258,8 +1307,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'shipping.trigger',
       key: request.headers['idempotency-key'],
-      body: { orderId: id },
+      body: { resourceId: id },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'PACKING') throw statusError(order.status, 'PACKING');
         const quantities = computeQuantities(order);
@@ -1307,8 +1357,9 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       actorId: auth.user.id,
       operation: 'shipment.record',
       key: request.headers['idempotency-key'],
-      body,
+      body: { resourceId: id, payload: body },
       handler: async (tx) => {
+        await lockOrder(tx, id);
         const order = await loadOrder(tx, id);
         if (order.status !== 'SHIPPING') throw statusError(order.status, 'SHIPPING');
         const quantities = computeQuantities(order);
@@ -1387,7 +1438,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         actorId: auth.user.id,
         operation: 'production.price_visibility',
         key: request.headers['idempotency-key'],
-        body,
+        body: { resourceId: id, payload: body },
         handler: async (tx) => {
           const production = await tx.productionOrder.findUnique({ where: { id } });
           if (!production) {

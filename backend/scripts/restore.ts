@@ -210,19 +210,20 @@ async function main() {
   await probe.connect();
   let existingRows = 0;
   try {
-    const present = await probe.query(
-      `SELECT COUNT(*)::int AS count FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_name = 'orders'`,
+    const present = await probe.query<{ tablename: string }>(
+      `SELECT tablename FROM pg_tables
+        WHERE schemaname = 'public' AND tablename = ANY($1::text[])`,
+      [TABLES.map((table) => table.name)],
     );
-    if (present.rows[0].count > 0) {
-      existingRows = await tableCount(probe, 'orders');
+    for (const row of present.rows) {
+      existingRows += await tableCount(probe, row.tablename);
     }
   } finally {
     await probe.end();
   }
 
   if (existingRows > 0 && !args.force) {
-    throw new Error(`目标库 ${name} 已有 ${existingRows} 条订单数据，拒绝覆盖（确认是隔离库可加 --force）`);
+    throw new Error(`目标库 ${name} 已有 ${existingRows} 条业务数据，拒绝覆盖（确认是隔离库可加 --force）`);
   }
 
   runMigrations(args.target);
@@ -232,22 +233,27 @@ async function main() {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: args.target, max: 5 }),
   });
-  const db = prisma as unknown as BackupDb;
 
   const problems: string[] = [];
   try {
-    if (!created && existingRows > 0) {
-      const list = TABLES.map((table) => `"${table.name}"`).join(', ');
-      await client.query(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
-      console.log('已清空目标库现有数据（--force）');
-    }
+    await prisma.$transaction(
+      async (tx) => {
+        const db = tx as unknown as BackupDb;
+        if (!created && existingRows > 0) {
+          const list = TABLES.map((table) => `"${table.name}"`).join(', ');
+          await tx.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+          console.log('已清空目标库现有数据（--force）');
+        }
 
-    for (const table of TABLES) {
-      const rows = tables[table.name] ?? [];
-      if (rows.length === 0) continue;
-      const result = await db[table.delegate].createMany({ data: rows });
-      console.log(`  ${table.name.padEnd(24)} ${String(result.count).padStart(5)} / ${counts[table.name]}`);
-    }
+        for (const table of TABLES) {
+          const rows = tables[table.name] ?? [];
+          if (rows.length === 0) continue;
+          const result = await db[table.delegate].createMany({ data: rows });
+          console.log(`  ${table.name.padEnd(24)} ${String(result.count).padStart(5)} / ${counts[table.name]}`);
+        }
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
 
     for (const table of TABLES) {
       const expected = counts[table.name] ?? 0;

@@ -10,6 +10,7 @@ import { Pagination } from '../components/Pagination';
 import { Button, EmptyState, InlineNotice, LoadingBlock } from '../components/ui';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { formatDateTime, formatNumber } from '../lib/format';
+import { generateUuid } from '../lib/uuid';
 
 type Tab = 'parts' | 'products' | 'logs';
 
@@ -100,7 +101,7 @@ export function InventoryPage() {
     setDelta('');
     setReason('');
     setAdjustError(null);
-    adjustKeyRef.current = crypto.randomUUID();
+    adjustKeyRef.current = generateUuid();
   };
 
   const submitAdjust = useCallback(
@@ -191,7 +192,7 @@ export function InventoryPage() {
             <Button
               onClick={() => {
                 setCreating((value) => {
-                  if (!value) createKeyRef.current = crypto.randomUUID();
+                  if (!value) createKeyRef.current = generateUuid();
                   return !value;
                 });
               }}

@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashPassword } from '../src/auth/password.ts';
@@ -98,6 +99,12 @@ describe('工艺单价可见范围（R08F）', () => {
     const taskVisible = await production('GET', `/api/v1/orders/${orderId}`);
     expect(taskVisible.body.data.flow.production.unitPriceForWorker).toBe('2.00');
 
+    // 任务开关打开时，外部门生产与非生产角色仍不可见工艺单价
+    const taskOutsider = await otherProduction('GET', `/api/v1/orders/${orderId}`);
+    expect(taskOutsider.body.data.flow.production.unitPriceForWorker).toBeNull();
+    const taskLogistics = await logistics('GET', `/api/v1/orders/${orderId}`);
+    expect(taskLogistics.body.data.flow.production.unitPriceForWorker).toBeNull();
+
     // 关掉任务开关，改用部门开关
     await admin('PATCH', `/api/v1/productions/${productionId}/price-visibility`, {
       visible: false,
@@ -148,5 +155,70 @@ describe('工艺单价可见范围（R08F）', () => {
       url: '/api/v1/attachments/00000000-0000-4000-8000-000000000000/download',
     });
     expect(anonymous.statusCode).toBe(401);
+  });
+
+  it('基础数据客户/供应商联系方式仅 ADMIN 与 LOGISTICS 可见', async () => {
+    const createdSupplier = await admin('POST', '/api/v1/suppliers', {
+      name: '联系信息脱敏测试供应商',
+      contact: '赵工',
+      phone: '13900001111',
+    });
+    expect(createdSupplier.status).toBe(201);
+
+    const adminCustomers = await admin('GET', '/api/v1/customers');
+    expect(adminCustomers.status).toBe(200);
+    expect(adminCustomers.body.data[0].contact).toBeTruthy();
+
+    const logisticsSuppliers = await logistics('GET', '/api/v1/suppliers');
+    expect(logisticsSuppliers.status).toBe(200);
+    const matched = (logisticsSuppliers.body.data as Array<{ id: string; contact: string | null; phone: string | null }>).find(
+      (row) => row.id === createdSupplier.body.data.id,
+    );
+    expect(matched).toMatchObject({ contact: '赵工', phone: '13900001111' });
+
+    for (const username of ['production', 'qc', 'packing']) {
+      const caller = api(app, await login(app, username));
+      const customers = await caller('GET', '/api/v1/customers');
+      expect(customers.status).toBe(200);
+      for (const row of customers.body.data as Array<{ contact: string | null; phone: string | null }>) {
+        expect(row.contact).toBeNull();
+        expect(row.phone).toBeNull();
+      }
+
+      const suppliers = await caller('GET', '/api/v1/suppliers');
+      expect(suppliers.status).toBe(200);
+      for (const row of suppliers.body.data as Array<{ contact: string | null; phone: string | null }>) {
+        expect(row.contact).toBeNull();
+        expect(row.phone).toBeNull();
+      }
+    }
+  });
+
+  it('管理员可导出订单 xlsx 且支持筛选与空数据集（R19）', async () => {
+    const adminCookie = await login(app, 'admin');
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/orders/export.xlsx',
+      headers: { cookie: adminCookie },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(String(res.headers['content-type'])).toContain('spreadsheetml');
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+    const sheet = book.worksheets[0];
+    expect(sheet).toBeDefined();
+    expect(sheet!.getRow(1).getCell(1).text).toBe('订单号');
+    expect(sheet!.rowCount).toBeGreaterThanOrEqual(2);
+
+    const emptyRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/orders/export.xlsx?keyword=__NO_SUCH_ORDER__',
+      headers: { cookie: adminCookie },
+    });
+    expect(emptyRes.statusCode).toBe(200);
+    const emptyBook = new ExcelJS.Workbook();
+    await emptyBook.xlsx.load(emptyRes.rawPayload as unknown as ArrayBuffer);
+    expect(emptyBook.worksheets[0]!.rowCount).toBe(1);
   });
 });

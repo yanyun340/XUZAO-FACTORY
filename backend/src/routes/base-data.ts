@@ -43,7 +43,9 @@ function paged<T>(reply: FastifyReply, items: T[], total: number, page: number, 
 export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
   // ---------- 客户 ----------
   app.get('/api/v1/customers', { preHandler: authenticate }, async (request, reply) => {
+    const auth = authContext(request);
     const query = pageSchema.parse(request.query);
+    const canSeeContact = auth.user.role === 'ADMIN' || auth.user.role === 'LOGISTICS';
     const where: Prisma.CustomerWhereInput = {
       ...(query.active === undefined ? {} : { active: query.active }),
       ...(query.keyword
@@ -66,7 +68,15 @@ export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
       }),
     ]);
 
-    return paged(reply, customers, total, query.page, query.pageSize);
+    return paged(
+      reply,
+      canSeeContact
+        ? customers
+        : customers.map((customer) => ({ ...customer, contact: null, phone: null })),
+      total,
+      query.page,
+      query.pageSize,
+    );
   });
 
   app.post('/api/v1/customers', { preHandler: [authenticate, requireAdmin] }, async (request, reply) => {
@@ -101,9 +111,11 @@ export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------- 供应商 ----------
   app.get('/api/v1/suppliers', { preHandler: authenticate }, async (request, reply) => {
+    const auth = authContext(request);
     const query = pageSchema
       .extend({ type: z.nativeEnum(SupplierType).optional() })
       .parse(request.query);
+    const canSeeContact = auth.user.role === 'ADMIN' || auth.user.role === 'LOGISTICS';
     const where: Prisma.SupplierWhereInput = {
       ...(query.active === undefined ? {} : { active: query.active }),
       ...(query.type ? { type: query.type } : {}),
@@ -127,7 +139,15 @@ export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
       }),
     ]);
 
-    return paged(reply, suppliers, total, query.page, query.pageSize);
+    return paged(
+      reply,
+      canSeeContact
+        ? suppliers
+        : suppliers.map((supplier) => ({ ...supplier, contact: null, phone: null })),
+      total,
+      query.page,
+      query.pageSize,
+    );
   });
 
   app.post('/api/v1/suppliers', { preHandler: [authenticate, requireAdmin] }, async (request, reply) => {

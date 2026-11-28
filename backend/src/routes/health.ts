@@ -1,7 +1,7 @@
 import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { config } from '../config.ts';
 import { pingDatabase, prisma } from '../db.ts';
 import { fail, ok } from '../http/respond.ts';
@@ -12,7 +12,7 @@ interface ReadyCheck {
   detail?: string;
 }
 
-async function checkMigrations(): Promise<ReadyCheck> {
+async function checkMigrations(log: FastifyBaseLogger): Promise<ReadyCheck> {
   try {
     const rows = await prisma.$queryRaw<
       Array<{ pending: bigint; failed: bigint }>
@@ -30,25 +30,27 @@ async function checkMigrations(): Promise<ReadyCheck> {
       detail: ok ? 'up to date' : `${row.pending} pending / ${row.failed} failed`,
     };
   } catch (error) {
+    log.error({ err: error }, 'ready.migrations_check_failed');
     return {
       name: 'migrations',
       ok: false,
-      detail: error instanceof Error ? error.message : 'migration table unavailable',
+      detail: 'migration table unavailable',
     };
   }
 }
 
-async function checkUploadDir(): Promise<ReadyCheck> {
+async function checkUploadDir(log: FastifyBaseLogger): Promise<ReadyCheck> {
   try {
     const root = path.resolve(process.cwd(), config.uploadDir);
     await mkdir(root, { recursive: true });
     await access(root, constants.W_OK);
-    return { name: 'uploads', ok: true, detail: root };
+    return { name: 'uploads', ok: true, detail: 'writable' };
   } catch (error) {
+    log.error({ err: error }, 'ready.uploads_check_failed');
     return {
       name: 'uploads',
       ok: false,
-      detail: error instanceof Error ? error.message : 'upload dir not writable',
+      detail: 'upload dir not writable',
     };
   }
 }
@@ -70,17 +72,24 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
     }
   });
 
-  /** 就绪探针（R26F）：迁移已应用、上传目录可写，才允许接流量。 */
+  /** 就绪探针（R26F）：迁移已应用、上传目录可写，才允许接流量；不对外泄露物理路径或原始异常。 */
   app.get('/api/v1/ready', async (request, reply) => {
     const database = await pingDatabase()
       .then(() => ({ name: 'database', ok: true }) satisfies ReadyCheck)
-      .catch((error: unknown) => ({
-        name: 'database',
-        ok: false,
-        detail: error instanceof Error ? error.message : 'database unavailable',
-      }));
+      .catch((error: unknown) => {
+        request.log.error({ err: error }, 'ready.database_check_failed');
+        return {
+          name: 'database',
+          ok: false,
+          detail: 'database unavailable',
+        } satisfies ReadyCheck;
+      });
 
-    const checks = [database, await checkMigrations(), await checkUploadDir()];
+    const checks = [
+      database,
+      await checkMigrations(request.log),
+      await checkUploadDir(request.log),
+    ];
     const ready = checks.every((check) => check.ok);
 
     if (!ready) {

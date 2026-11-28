@@ -123,6 +123,7 @@ export const SessionScalarFieldEnum = {
   tokenHash: 'tokenHash',
   userId: 'userId',
   deviceId: 'deviceId',
+  sessionVersion: 'sessionVersion',
   expiresAt: 'expiresAt',
   revokedAt: 'revokedAt',
   createdAt: 'createdAt'

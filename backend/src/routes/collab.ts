@@ -2,10 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { authenticate, authContext, requireAdmin } from '../auth/guards.ts';
 import { prisma } from '../db.ts';
-import { activeDecision, isActive } from '../domain/flow.ts';
+import { activeDecision, isActive, sumActive } from '../domain/flow.ts';
 import { canSeeMoney, toOrderSummary } from '../domain/orders.ts';
 import { Errors } from '../errors.ts';
-import type { Prisma } from '../generated/prisma/client.ts';
+import { Prisma } from '../generated/prisma/client.ts';
 import { NotificationCategory } from '../generated/prisma/enums.ts';
 import { ok } from '../http/respond.ts';
 import { runDueDateReminders } from '../jobs/due-reminders.ts';
@@ -13,6 +13,7 @@ import { writeAudit } from '../lib/audit.ts';
 import { recordEvent } from '../lib/events.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
 import { NOTIFICATION_CATEGORIES } from '../lib/notification-categories.ts';
+import { isDateOnly } from '../lib/time.ts';
 
 const pageSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -139,8 +140,8 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------- 看板（R21F：负责人 / 时间筛选 + 生产、库存、发货指标） ----------
   const dashboardQuerySchema = z.object({
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '起始日期必须是 YYYY-MM-DD').optional(),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '结束日期必须是 YYYY-MM-DD').optional(),
+    from: z.string().refine(isDateOnly, '起始日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
+    to: z.string().refine(isDateOnly, '结束日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
     ownerId: z.string().uuid().optional(),
   });
 
@@ -166,6 +167,7 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
     const sevenDaysAgo = new Date(now - 7 * 86_400_000);
     const fourteenDaysAgo = new Date(now - 14 * 86_400_000);
 
+    const showMoney = canSeeMoney(auth.user.role);
     const [
       statusRows,
       recentOrders,
@@ -199,19 +201,23 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
         where: { order: where },
         select: { quantity: true, unitPrice: true },
       }),
-      prisma.purchaseItem.findMany({
-        where: { purchaseOrder: { order: where } },
-        select: { quantity: true, unitPrice: true },
-      }),
+      showMoney
+        ? prisma.purchaseItem.findMany({
+            where: { purchaseOrder: { order: where } },
+            select: { quantity: true, unitPrice: true },
+          })
+        : Promise.resolve([]),
       prisma.productionFeedback.findMany({
         // R12F：作废反馈不计入看板产量与生产成本。
         where: { productionOrder: { order: where }, voidedAt: null },
         select: { quantity: true, productionOrder: { select: { unitPrice: true } } },
       }),
-      prisma.platingOrder.findMany({
-        where: { order: where, status: 'RECEIVED' },
-        select: { quantity: true, unitPrice: true },
-      }),
+      showMoney
+        ? prisma.platingOrder.findMany({
+            where: { order: where, status: 'RECEIVED' },
+            select: { quantity: true, unitPrice: true },
+          })
+        : Promise.resolve([]),
       prisma.order.count({ where: { AND: [where, { createdAt: { gte: sevenDaysAgo } }] } }),
       prisma.order.count({
         where: { AND: [where, { createdAt: { gte: fourteenDaysAgo, lt: sevenDaysAgo } }] },
@@ -248,23 +254,24 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
     for (const row of statusRows) statusCounts[row.status] = row._count._all;
 
     const sales = orderItems.reduce(
-      (sum, item) => sum + Number(item.unitPrice) * item.quantity,
-      0,
+      (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
+      new Prisma.Decimal(0),
     );
     const purchaseCost = purchaseItems.reduce(
-      (sum, item) => sum + Number(item.unitPrice) * item.quantity,
-      0,
+      (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
+      new Prisma.Decimal(0),
     );
     const productionCost = feedbacks.reduce(
       (sum, feedback) =>
-        sum + Number(feedback.productionOrder.unitPrice) * feedback.quantity,
-      0,
+        sum.plus(feedback.productionOrder.unitPrice.times(feedback.quantity)),
+      new Prisma.Decimal(0),
     );
     const platingCost = platingOrders.reduce(
-      (sum, plating) => sum + Number(plating.unitPrice) * plating.quantity,
-      0,
+      (sum, plating) => sum.plus(plating.unitPrice.times(plating.quantity)),
+      new Prisma.Decimal(0),
     );
-    const profit = sales - purchaseCost - productionCost - platingCost;
+    const profit = sales.minus(purchaseCost).minus(productionCost).minus(platingCost);
+    const margin = sales.isZero() ? new Prisma.Decimal(0) : profit.div(sales).times(100);
 
     const percentDelta = (recent: number, previous: number): number | null =>
       previous === 0 ? null : Math.round(((recent - previous) / previous) * 100);
@@ -324,14 +331,14 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
         completedDeltaPercent: percentDelta(completedRecent, completedPrevious),
       },
       // 金额属于字段级权限：非管理员连金额字段都不返回，而不是返回 0 让前端隐藏。
-      profit: canSeeMoney(auth.user.role)
+      profit: showMoney
         ? {
             sales: sales.toFixed(2),
             purchaseCost: purchaseCost.toFixed(2),
             productionCost: productionCost.toFixed(2),
             platingCost: platingCost.toFixed(2),
             profit: profit.toFixed(2),
-            marginPercent: sales === 0 ? '0.00' : ((profit / sales) * 100).toFixed(2),
+            marginPercent: margin.toDecimalPlaces(2).toFixed(2),
           }
         : null,
       recentOrders: recentOrders.map((order) => toOrderSummary(order, auth.user.role)),
@@ -488,6 +495,15 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
         where: { id: body.productionOrderId },
       });
       if (!production) throw Errors.notFound('生产任务不存在', 'PRODUCTION_NOT_FOUND');
+      if (body.orderId && body.orderId !== production.orderId) {
+        throw Errors.business('生产任务不属于指定的订单', 'ORDER_PRODUCTION_MISMATCH');
+      }
+      if (
+        auth.user.role === 'PRODUCTION' &&
+        (auth.user.departmentId === null || production.departmentId !== auth.user.departmentId)
+      ) {
+        throw Errors.forbidden('不能为其他部门的生产任务上报异常');
+      }
       orderId = production.orderId;
     }
 
@@ -762,7 +778,7 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
           });
           if (!production) throw Errors.notFound('生产任务不存在', 'PRODUCTION_NOT_FOUND');
           const order = production.order;
-          const produced = production.feedbacks.reduce((sum, f) => sum + f.quantity, 0);
+          const produced = sumActive(production.feedbacks);
           if (produced <= 0) {
             throw Errors.business('生产尚未反馈完成数量，无法下发复核', 'EXCEPTION_NO_PRODUCED_QTY');
           }

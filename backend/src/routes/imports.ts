@@ -9,11 +9,13 @@ import type { Prisma } from '../generated/prisma/client.ts';
 import { ok } from '../http/respond.ts';
 import { writeAudit } from '../lib/audit.ts';
 import { buildWorkbook, sendXlsx, type XlsxColumn } from '../lib/export-workbook.ts';
+import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
 import { nextCode } from '../lib/sequence.ts';
 import { shanghaiDateKey } from '../lib/time.ts';
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const MAX_IMPORT_ROWS = 500;
+const MAX_SCAN_ROWS = 2000;
 
 const entityParam = z.object({ entity: z.enum(['customer', 'supplier', 'part', 'employee']) });
 const commitBody = z.object({ batchId: z.string().uuid('批次 ID 不合法') });
@@ -253,7 +255,8 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       }
 
       const dataRows: Array<{ rowNo: number; values: Record<string, string> }> = [];
-      for (let rowNo = 2; rowNo <= sheet.rowCount; rowNo += 1) {
+      const scanLimit = Math.min(sheet.rowCount, MAX_SCAN_ROWS);
+      for (let rowNo = 2; rowNo <= scanLimit; rowNo += 1) {
         const row = sheet.getRow(rowNo);
         const values: Record<string, string> = {};
         expected.forEach((header, index) => {
@@ -261,16 +264,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
         });
         if (Object.values(values).every((value) => value === '')) continue;
         dataRows.push({ rowNo, values });
+        if (dataRows.length > MAX_IMPORT_ROWS) {
+          throw Errors.badRequest(
+            `单次最多导入 ${MAX_IMPORT_ROWS} 行`,
+            'IMPORT_TOO_MANY_ROWS',
+          );
+        }
       }
 
       if (dataRows.length === 0) {
         throw Errors.badRequest('没有可导入的数据行', 'IMPORT_EMPTY');
-      }
-      if (dataRows.length > MAX_IMPORT_ROWS) {
-        throw Errors.badRequest(
-          `单次最多导入 ${MAX_IMPORT_ROWS} 行，当前 ${dataRows.length} 行`,
-          'IMPORT_TOO_MANY_ROWS',
-        );
       }
 
       const issues: ImportIssue[] = [];
@@ -362,24 +365,36 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
       const config = ENTITIES[entity];
       const { batchId } = commitBody.parse(request.body);
 
-      const batch = await prisma.importBatch.findUnique({ where: { id: batchId } });
-      if (!batch || batch.entity !== config.prismaEntity) {
-        throw Errors.notFound('导入批次不存在', 'IMPORT_BATCH_NOT_FOUND');
-      }
-      if (batch.status === 'COMMITTED') {
-        throw Errors.conflict('IMPORT_ALREADY_COMMITTED', '该批次已经导入，不能重复提交');
-      }
-      if (batch.errorCount > 0) {
-        throw Errors.business('预检存在错误行，修正后重新上传', 'IMPORT_HAS_ERRORS');
-      }
+      const outcome = await runIdempotent({
+        actorId: auth.user.id,
+        operation: 'import.commit',
+        key: request.headers['idempotency-key'],
+        body: { resourceId: batchId, payload: { entity, batchId } },
+        handler: async (tx) => {
+          const batch = await tx.importBatch.findUnique({ where: { id: batchId } });
+          if (!batch || batch.entity !== config.prismaEntity) {
+            throw Errors.notFound('导入批次不存在', 'IMPORT_BATCH_NOT_FOUND');
+          }
+          if (batch.status === 'COMMITTED') {
+            throw Errors.conflict('IMPORT_ALREADY_COMMITTED', '该批次已经导入，不能重复提交');
+          }
+          if (batch.errorCount > 0) {
+            throw Errors.business('预检存在错误行，修正后重新上传', 'IMPORT_HAS_ERRORS');
+          }
 
-      const rows = (batch.rows ?? []) as unknown as ImportRow[];
-      if (!Array.isArray(rows) || rows.length === 0) {
-        throw Errors.business('批次没有可导入的数据', 'IMPORT_EMPTY');
-      }
+          const rows = (batch.rows ?? []) as unknown as ImportRow[];
+          if (!Array.isArray(rows) || rows.length === 0) {
+            throw Errors.business('批次没有可导入的数据', 'IMPORT_EMPTY');
+          }
 
-      const committed = await prisma.$transaction(
-        async (tx) => {
+          const claimed = await tx.importBatch.updateMany({
+            where: { id: batch.id, status: { not: 'COMMITTED' } },
+            data: { status: 'COMMITTED', committedAt: new Date(), rows: [] },
+          });
+          if (claimed.count === 0) {
+            throw Errors.conflict('IMPORT_ALREADY_COMMITTED', '该批次已经导入，不能重复提交');
+          }
+
           for (const row of rows) {
             const code = row.code ?? (await nextCode(tx, config.codeKind, config.codePrefix));
             if (entity === 'customer') {
@@ -410,11 +425,6 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
             }
           }
 
-          await tx.importBatch.update({
-            where: { id: batch.id },
-            data: { status: 'COMMITTED', committedAt: new Date(), rows: [] },
-          });
-
           await writeAudit(tx, {
             requestId: request.id,
             actorId: auth.user.id,
@@ -424,12 +434,16 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
             after: { entity, rows: rows.length, fileName: batch.fileName },
           });
 
-          return rows.length;
+          return {
+            status: 200,
+            data: { batchId: batch.id, entity, committed: rows.length },
+            resourceId: batch.id,
+          };
         },
-        { timeout: 20_000 },
-      );
+      });
 
-      return ok(reply, { batchId: batch.id, entity, committed });
+      reply.headers(replayHeaders(outcome.replayed));
+      return ok(reply, outcome.data);
     },
   );
 }

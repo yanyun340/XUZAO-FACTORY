@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, apiDownload, apiPost, apiPostForm } from '../api/client';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { usePresence } from '../hooks/usePresence';
+import { generateUuid } from '../lib/uuid';
 import { Button, InlineNotice } from './ui';
 import { announce } from './LiveAnnouncer';
 import { toast } from './Toast';
@@ -45,10 +46,12 @@ export function ImportDialog({
   const [error, setError] = useState<string | null>(null);
   const cardRef = useModalFocus(open, onClose, { canClose: () => !busy });
   const { mounted, leaving } = usePresence(open, 160);
+  const commitKeyRef = useRef<{ batchId: string; key: string } | null>(null);
 
   const reset = () => {
     setResult(null);
     setError(null);
+    commitKeyRef.current = null;
   };
 
   // 重开时清空上一次的预检结果；退场期间保留内容，避免淡出中途变空卡
@@ -95,7 +98,17 @@ export function ImportDialog({
     setBusy(true);
     setError(null);
     try {
-      await apiPost(`/imports/${entity}/commit`, { batchId: result.batchId });
+      const key =
+        commitKeyRef.current?.batchId === result.batchId
+          ? commitKeyRef.current.key
+          : generateUuid();
+      commitKeyRef.current = { batchId: result.batchId, key };
+      await apiPost(
+        `/imports/${entity}/commit`,
+        { batchId: result.batchId },
+        { 'Idempotency-Key': key },
+      );
+      commitKeyRef.current = null;
       announce(`已导入 ${result.rowCount} 行`);
       toast(`已导入 ${result.rowCount} 行`);
       onImported();

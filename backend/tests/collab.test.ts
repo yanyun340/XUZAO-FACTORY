@@ -182,6 +182,63 @@ describe('异常处置（R22F）', () => {
     });
     expect(nonAdmin.status).toBe(403);
   });
+
+  it('生产人员不能对其他部门的生产任务上报异常，且订单与任务不匹配时拒绝（A29）', async () => {
+    const admin = api(app, await login(app, 'admin'));
+    const logistics = api(app, await login(app, 'logistics'));
+    const orderA = await admin('POST', '/api/v1/orders', {
+      customerId: fx.customerId,
+      dueDate: '2026-12-31',
+      items: [{ productName: '跨部门异常件A', spec: 'A', quantity: 10, unitPrice: '1.00' }],
+    });
+    const orderB = await admin('POST', '/api/v1/orders', {
+      customerId: fx.customerId,
+      dueDate: '2026-12-31',
+      items: [{ productName: '跨部门异常件B', spec: 'B', quantity: 10, unitPrice: '1.00' }],
+    });
+    const purchase = await admin('POST', `/api/v1/orders/${orderA.body.data.id}/purchase`, {
+      supplierId: fx.supplierId,
+      partId: fx.partId,
+      quantity: 10,
+      unitPrice: '0.50',
+    });
+    await logistics('POST', `/api/v1/purchases/${purchase.body.data.flow.purchase.id}/arrivals`, {
+      quantity: 10,
+    });
+
+    const otherDept = await admin('POST', '/api/v1/departments', {
+      code: 'PROD-2',
+      name: '二车间',
+      category: 'PRODUCTION',
+    });
+    expect(otherDept.status).toBe(201);
+
+    const dispatched = await admin('POST', `/api/v1/orders/${orderA.body.data.id}/productions`, {
+      departmentId: otherDept.body.data.id,
+      processName: '焊接',
+      quantity: 10,
+      unitPrice: '0.20',
+    });
+    expect(dispatched.status).toBe(201);
+    const prodId = dispatched.body.data.flow.production.id as string;
+
+    const production = api(app, await login(app, 'production'));
+    const crossDept = await production('POST', '/api/v1/exceptions', {
+      productionOrderId: prodId,
+      category: 'EQUIPMENT',
+      description: '跨部门误报设备异常',
+    });
+    expect(crossDept.status).toBe(403);
+
+    const mismatch = await admin('POST', '/api/v1/exceptions', {
+      orderId: orderB.body.data.id,
+      productionOrderId: prodId,
+      category: 'OTHER',
+      description: '订单与任务不匹配测试',
+    });
+    expect(mismatch.status).toBe(422);
+    expect(mismatch.body.error?.code).toBe('ORDER_PRODUCTION_MISMATCH');
+  });
 });
 
 describe('异常下发复核（R22F × R09F）', () => {
@@ -487,6 +544,28 @@ describe('异常下发复核（R22F × R09F）', () => {
     expect(replay.status).toBe(200);
     expect(replay.headers['idempotent-replayed']).toBe('true');
   });
+
+  it('生产反馈被撤销后，异常复核不能把作废反馈当成已生产量', async () => {
+    const ctx = await prepareProduced();
+    const feedback = await prisma.productionFeedback.findFirstOrThrow({
+      where: { productionOrderId: ctx.productionId, voidedAt: null },
+    });
+    const undo = await ctx.admin('POST', `/api/v1/feedbacks/${feedback.id}/correct`, {
+      reason: '测试作废反馈后不可复核',
+    });
+    expect(undo.status).toBe(200);
+
+    const reported = await ctx.production('POST', '/api/v1/exceptions', {
+      productionOrderId: ctx.productionId,
+      category: 'QUALITY',
+      description: '作废反馈后的异常上报',
+    });
+    expect(reported.status).toBe(201);
+
+    const review = await ctx.admin('POST', `/api/v1/exceptions/${reported.body.data.id}/review`, {});
+    expect(review.status).toBe(422);
+    expect(review.body.error?.code).toBe('EXCEPTION_NO_PRODUCED_QTY');
+  });
 });
 
 describe('看板筛选与指标（R21F）', () => {
@@ -541,5 +620,24 @@ describe('看板筛选与指标（R21F）', () => {
     const list = await admin('GET', `/api/v1/orders?ownerId=${ownerId}`);
     expect(list.status).toBe(200);
     expect(list.body.meta.total).toBe(1);
+
+    const invalidDate = await admin('GET', '/api/v1/dashboard?from=2026-02-31');
+    expect(invalidDate.status).toBe(400);
+
+    // Decimal 精度：0.10 + 0.20 不应出现浮点尾差
+    const precisionOrder = await admin('POST', '/api/v1/orders', {
+      customerId: fx.customerId,
+      dueDate: '2026-12-31',
+      ownerId,
+      items: [
+        { productName: '精度件A', spec: 'S1', quantity: 1, unitPrice: '0.10' },
+        { productName: '精度件B', spec: 'S2', quantity: 1, unitPrice: '0.20' },
+      ],
+    });
+    expect(precisionOrder.status).toBe(201);
+    const precisionDash = await admin('GET', `/api/v1/dashboard?ownerId=${ownerId}`);
+    expect(precisionDash.status).toBe(200);
+    // 5*9.90 + 0.10 + 0.20 = 49.80
+    expect(precisionDash.body.data.profit.sales).toBe('49.80');
   });
 });

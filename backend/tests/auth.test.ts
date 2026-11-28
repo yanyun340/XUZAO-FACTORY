@@ -188,6 +188,21 @@ describe('账号管理', () => {
     expect(demote.body.error?.code).toBe('CANNOT_CHANGE_OWN_ROLE');
   });
 
+  it('sessionVersion 递增后旧会话立即失效（即使未写 revokedAt）', async () => {
+    const user = await createUser('PACKING');
+    const cookie = await login(app, user.username);
+    expect((await api(app, cookie)('GET', '/api/v1/auth/me')).status).toBe(200);
+
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { sessionVersion: { increment: 1 } },
+    });
+
+    const after = await api(app, cookie)('GET', '/api/v1/auth/me');
+    expect(after.status).toBe(401);
+    expect(after.body.error?.code).toBe('SESSION_EXPIRED');
+  });
+
   it('账号变更都写入审计日志', async () => {
     const actions = await prisma.auditLog.findMany({
       where: { resourceType: 'user' },

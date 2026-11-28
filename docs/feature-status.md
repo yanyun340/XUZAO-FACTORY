@@ -31,7 +31,7 @@
 | R16 时间线与状态 | 已验收 | `timeline_events`、`computeAllowedActions` | A23；`tests/domain.test.ts` | 八阶段（电镀不适用）；无撤销/异常标记 |
 | R17 附件 | 已验收 | `routes/attachments.ts` | A24；`tests/attachments.test.ts` | 五类层级、白名单、5MB、软删除、清理 |
 | R18 导入 | 已验收 | `routes/imports.ts`、`ImportDialog.tsx` | A25；`tests/imports.test.ts` | 四类基础数据；预检 + 整批原子 |
-| R19 导出 | 已实现（人工冒烟） | `routes/export.ts` | A26 | 订单列表 xlsx，服务端鉴权，≤10000 行 |
+| R19 导出 | 已验收 | `routes/export.ts` | A26；`tests/permissions.test.ts` | 订单列表 xlsx，服务端鉴权，≤10000 行 |
 | R20 通知提醒 | 已验收 | `routes/collab.ts`、`jobs/due-reminders.ts` | A27；`tests/collab.test.ts`、`tests/jobs.test.ts` | 关键事件通知管理员；分类、已读/未读 |
 | R21 看板 | 已验收 | `routes/collab.ts` `GET /dashboard`、`DashboardPage.tsx` | A28；`tests/collab.test.ts` | 负责人/时间筛选、生产/库存/发货指标；非管理员无金额 |
 | R22 异常上报 | 已验收 | `routes/collab.ts` 异常接口、`ExceptionsPage.tsx` | A29；`tests/collab.test.ts` | 上报 + 分类 + 处置闭环 |
@@ -94,13 +94,14 @@
 
 | 证据 | 位置 |
 | --- | --- |
-| 后端测试（16 文件 / 166 用例） | `tests/reports/2026-11-26-record-undo.md` |
+| 后端全量回归（16 文件 / 178 用例） | `tests/reports/2026-11-28-security-quality-fixes.md` |
+| 0.4.0 备份恢复演练（32 表 / 2329 行 / 3 附件） | `tests/reports/2026-11-28-backup-restore.md` |
+| 撤销/修正专项测试 | `tests/reports/2026-11-26-record-undo.md` |
 | 撤销/修正页面截图（记录台账 / 修正弹窗 / 390px） | `.shots/2026-11-26-undo-*.png` |
 | 页面截图（异常复核 / 复检 / 决策 / 390px） | `.shots/2026-11-25-qc-*.png` |
 | 受控设备边界与端到端截图 | `tests/reports/2026-11-22-devices.md` 第 4、5 节；`.shots/2026-11-22-device-*.png` |
 | 部署、就绪与回退演练 | `tests/reports/2026-11-14-deploy-rollback.md` |
 | 历史测试（0.1.0） | `tests/reports/2026-11-04-backend-tests.md` |
-| 备份恢复演练 | `tests/reports/2026-11-04-backup-restore.md` |
 | 前端类型检查与构建 | `npm run typecheck`、`npm run build`（0.4.0 通过） |
 | 截图过程材料 | `.shots/2026-11-14-*.png`（看板、通知、异常、审计、导入、附件、390px 视口；不入交付包） |
 | 需求追溯 | `docs/traceability.csv` |

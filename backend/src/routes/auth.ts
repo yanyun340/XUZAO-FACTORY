@@ -115,7 +115,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       });
     }
 
-    const { token, expiresAt } = await createSession(user.id, resolution.deviceId);
+    const { token, expiresAt } = await createSession(
+      user.id,
+      resolution.deviceId,
+      user.sessionVersion,
+    );
     reply.setCookie(config.sessionCookieName, token, cookieOptions(expiresAt));
 
     await prisma.auditLog.create({

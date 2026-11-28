@@ -42,11 +42,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-  padding-top: 3px;
-}
 
 .order-table {
   overflow-x: auto;

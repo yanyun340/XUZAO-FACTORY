@@ -569,4 +569,25 @@ describe('R12F 看板与利润口径', () => {
     expect(after.body.data.production.completedFeedback).toBe(completedBefore - 100);
     expect(Number(after.body.data.profit.productionCost)).toBe(costBefore - 200);
   });
+
+  it('已作废的质检记录不能再录入决策（QC_RECORD_VOIDED）', async () => {
+    const { productionId } = await createOrderAtQc();
+    const qcRes = await qcUser('POST', `/api/v1/productions/${productionId}/qc-records`, {
+      inspectedQty: 100,
+      qualifiedQty: 100,
+      unqualifiedQty: 0,
+    });
+    expect(qcRes.status).toBe(201);
+    const qcRecordId = qcRes.body.data.flow.qc.id as string;
+    advanceFrom(qcRes.body.data.flow.qc.createdAt, 60_000);
+
+    const undone = await qcUser('POST', `/api/v1/qc-records/${qcRecordId}/undo`);
+    expect(undone.status).toBe(200);
+
+    const decision = await admin('POST', `/api/v1/qc-records/${qcRecordId}/decision`, {
+      decision: 'PASS',
+    });
+    expect(decision.status).toBe(409);
+    expect(decision.body.error?.code).toBe('QC_RECORD_VOIDED');
+  });
 });

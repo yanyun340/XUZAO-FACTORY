@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import multipart from '@fastify/multipart';
@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { authenticate, authContext } from '../auth/guards.ts';
 import { config } from '../config.ts';
 import { prisma } from '../db.ts';
-import { Errors } from '../errors.ts';
+import { AppError, Errors } from '../errors.ts';
 import { ok } from '../http/respond.ts';
 import { writeAudit } from '../lib/audit.ts';
 
@@ -57,6 +57,48 @@ function safeDisplayName(name: string): string {
 function contentDisposition(fileName: string): string {
   const fallback = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
+function matchesMimeSignature(mimeType: string, buffer: Buffer): boolean {
+  switch (mimeType) {
+    case 'application/pdf':
+      return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+    case 'image/png':
+      return (
+        buffer.length >= 8 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47 &&
+        buffer[4] === 0x0d &&
+        buffer[5] === 0x0a &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0x0a
+      );
+    case 'image/jpeg':
+      return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    case 'image/webp':
+      return (
+        buffer.length >= 12 &&
+        buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+      );
+    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      return (
+        buffer.length >= 4 &&
+        buffer[0] === 0x50 &&
+        buffer[1] === 0x4b &&
+        ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+          (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+          (buffer[2] === 0x07 && buffer[3] === 0x08))
+      );
+    case 'text/plain':
+    case 'text/csv':
+      return !buffer.includes(0x00);
+    default:
+      return false;
+  }
 }
 
 async function ownerExists(ownerType: OwnerType, ownerId: string): Promise<boolean> {
@@ -112,7 +154,10 @@ async function uploadAttachment(
     throw Errors.badRequest('文件内容为空', 'ATTACHMENT_EMPTY');
   }
   if (buffer.byteLength > MAX_ATTACHMENT_BYTES) {
-    throw Errors.badRequest('文件超过 5MB 限制', 'ATTACHMENT_TOO_LARGE');
+    throw new AppError(413, 'PAYLOAD_TOO_LARGE', '文件超过 5MB 限制');
+  }
+  if (!matchesMimeSignature(file.mimetype, buffer)) {
+    throw Errors.badRequest('文件内容与声明类型不一致', 'ATTACHMENT_TYPE_MISMATCH');
   }
 
   const storageKey = `${randomUUID()}${extension}`;
@@ -120,34 +165,40 @@ async function uploadAttachment(
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, buffer, { flag: 'wx' });
 
-  const created = await prisma.$transaction(async (tx) => {
-    const attachment = await tx.attachment.create({
-      data: {
-        ownerType,
-        ownerId,
-        fileName: safeDisplayName(file.filename),
-        storageKey,
-        mimeType: file.mimetype,
-        size: buffer.byteLength,
-        uploadedById: auth.user.id,
-      },
+  let created;
+  try {
+    created = await prisma.$transaction(async (tx) => {
+      const attachment = await tx.attachment.create({
+        data: {
+          ownerType,
+          ownerId,
+          fileName: safeDisplayName(file.filename),
+          storageKey,
+          mimeType: file.mimetype,
+          size: buffer.byteLength,
+          uploadedById: auth.user.id,
+        },
+      });
+      await writeAudit(tx, {
+        requestId: request.id,
+        actorId: auth.user.id,
+        action: 'attachment.upload',
+        resourceType: 'attachment',
+        resourceId: attachment.id,
+        after: {
+          ownerType,
+          ownerId,
+          fileName: attachment.fileName,
+          size: attachment.size,
+          mimeType: attachment.mimeType,
+        },
+      });
+      return attachment;
     });
-    await writeAudit(tx, {
-      requestId: request.id,
-      actorId: auth.user.id,
-      action: 'attachment.upload',
-      resourceType: 'attachment',
-      resourceId: attachment.id,
-      after: {
-        ownerType,
-        ownerId,
-        fileName: attachment.fileName,
-        size: attachment.size,
-        mimeType: attachment.mimeType,
-      },
-    });
-    return attachment;
-  });
+  } catch (error) {
+    await unlink(target).catch(() => undefined);
+    throw error;
+  }
 
   return ok(
     reply,
@@ -159,7 +210,8 @@ async function uploadAttachment(
       mimeType: created.mimeType,
       size: created.size,
       createdAt: created.createdAt.toISOString(),
-      uploadedByName: null,
+      uploadedById: created.uploadedById,
+      uploadedByName: auth.user.displayName,
     },
     201,
   );
@@ -247,7 +299,17 @@ export async function attachmentRoutes(app: FastifyInstance): Promise<void> {
       throw Errors.notFound('附件不存在', 'ATTACHMENT_NOT_FOUND');
     }
 
-    const filePath = path.join(uploadRoot(), attachment.storageKey);
+    const root = uploadRoot();
+    const filePath = path.resolve(root, attachment.storageKey);
+    if (!filePath.startsWith(root + path.sep)) {
+      throw Errors.notFound('附件文件不存在', 'ATTACHMENT_FILE_MISSING');
+    }
+    try {
+      await access(filePath);
+    } catch {
+      throw Errors.notFound('附件文件不存在', 'ATTACHMENT_FILE_MISSING');
+    }
+
     reply.header('Content-Type', attachment.mimeType);
     reply.header('Content-Disposition', contentDisposition(attachment.fileName));
     reply.header('Content-Length', String(attachment.size));

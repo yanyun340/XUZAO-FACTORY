@@ -172,4 +172,82 @@ describe('多层级附件与清理（R17F）', () => {
       (await import('node:fs/promises')).access(path.join(uploadRoot, storageKey)),
     ).rejects.toBeTruthy();
   });
+
+  it('拦截类型伪装文件、超 5MB 返回 413 且上传返回上传人信息', async () => {
+    const { orderId } = await createOrderAndPurchase();
+
+    // 伪装 PNG
+    const fakePng = multipart('fake.png', 'image/png', 'not-a-real-png');
+    const spoofedPng = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: { ...fakePng.headers, cookie: adminCookie },
+      payload: fakePng.payload,
+    });
+    expect(spoofedPng.statusCode).toBe(400);
+    expect(spoofedPng.json().error.code).toBe('ATTACHMENT_TYPE_MISMATCH');
+
+    // 伪装 PDF
+    const fakePdf = multipart('fake.pdf', 'application/pdf', 'plain-text- pretending-pdf');
+    const spoofedPdf = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: { ...fakePdf.headers, cookie: adminCookie },
+      payload: fakePdf.payload,
+    });
+    expect(spoofedPdf.statusCode).toBe(400);
+    expect(spoofedPdf.json().error.code).toBe('ATTACHMENT_TYPE_MISMATCH');
+
+    // 超 5MB 返回 413 且不误报 1MB
+    const boundary = '----xuzao-oversize-boundary';
+    const bigPayload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="big.txt"\r\nContent-Type: text/plain\r\n\r\n`,
+      ),
+      Buffer.alloc(5 * 1024 * 1024 + 10, 'a'),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const tooLarge = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: {
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        origin: 'http://localhost:5173',
+        cookie: adminCookie,
+      },
+      payload: bigPayload,
+    });
+    expect(tooLarge.statusCode).toBe(413);
+    expect(tooLarge.json().error.message).not.toContain('1MB');
+
+    // 合法上传返回 uploadedById 与 uploadedByName
+    const validFile = multipart('ok.txt', 'text/plain', '合法文本');
+    const okRes = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: { ...validFile.headers, cookie: adminCookie },
+      payload: validFile.payload,
+    });
+    expect(okRes.statusCode).toBe(201);
+    expect(okRes.json().data.uploadedById).toBeTruthy();
+    expect(okRes.json().data.uploadedByName).toBe('管理员');
+  });
+
+  it('物理文件缺失时下载返回 404 而非 500', async () => {
+    const adminUser = await prisma.adminUser.findUniqueOrThrow({ where: { username: 'admin' } });
+    const row = await prisma.attachment.create({
+      data: {
+        ownerType: 'order',
+        ownerId: fx.customerId,
+        fileName: 'ghost.txt',
+        storageKey: 'non-existent-file-key.txt',
+        mimeType: 'text/plain',
+        size: 5,
+        uploadedById: adminUser.id,
+      },
+    });
+    const res = await api(app, adminCookie)('GET', `/api/v1/attachments/${row.id}/download`);
+    expect(res.status).toBe(404);
+    expect(res.body.error?.code).toBe('ATTACHMENT_FILE_MISSING');
+  });
 });

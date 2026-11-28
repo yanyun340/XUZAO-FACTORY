@@ -7,14 +7,18 @@ export const TABLES = [
   { name: 'departments', delegate: 'department' },
   { name: 'employees', delegate: 'employee' },
   { name: 'admin_users', delegate: 'adminUser' },
+  { name: 'devices', delegate: 'device' },
+  { name: 'sessions', delegate: 'session' },
   { name: 'customers', delegate: 'customer' },
   { name: 'suppliers', delegate: 'supplier' },
   { name: 'parts', delegate: 'part' },
+  { name: 'part_suppliers', delegate: 'partSupplier' },
   { name: 'orders', delegate: 'order' },
   { name: 'order_items', delegate: 'orderItem' },
   { name: 'purchase_orders', delegate: 'purchaseOrder' },
   { name: 'purchase_items', delegate: 'purchaseItem' },
   { name: 'arrival_records', delegate: 'arrivalRecord' },
+  { name: 'plating_orders', delegate: 'platingOrder' },
   { name: 'production_orders', delegate: 'productionOrder' },
   { name: 'production_feedbacks', delegate: 'productionFeedback' },
   // Prisma 只把首字母小写：QCRecord → qCRecord
@@ -29,10 +33,10 @@ export const TABLES = [
   { name: 'notifications', delegate: 'notification' },
   { name: 'audit_logs', delegate: 'auditLog' },
   { name: 'tablet_exceptions', delegate: 'tabletException' },
+  { name: 'import_batches', delegate: 'importBatch' },
   { name: 'timeline_events', delegate: 'timelineEvent' },
   { name: 'idempotency_requests', delegate: 'idempotencyRequest' },
   { name: 'sequence_counters', delegate: 'sequenceCounter' },
-  { name: 'sessions', delegate: 'session' },
 ] as const;
 
 export type TableName = (typeof TABLES)[number]['name'];

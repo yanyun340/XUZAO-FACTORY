@@ -43,8 +43,8 @@
 - 作用域：`(actorId, operation, key)`，有效期 24 小时。
 - 同键不同请求体：409 `IDEMPOTENCY_KEY_REUSED`；首次仍在处理：409 `REQUEST_IN_PROGRESS`。
 - 已完成的请求重放：返回首次响应，HTTP 200，并带 `Idempotent-Replayed: true`。
-- 适用接口：`POST /orders`、全部订单流转接口、五类记录的撤销/修正接口（`POST /arrivals|feedbacks|qc-records|packing-records|shipment-records/:id/undo|correct`）、全部库存写接口（配件调整、成品建档、成品调整）以及生产单价开关。
-- 库存写接口的请求哈希包含资源 ID：同一个键打到另一条库存行会被判为“同键异体”并返回 409。
+- 适用接口：`POST /orders`、全部订单流转接口、五类记录的撤销/修正接口（`POST /arrivals|feedbacks|qc-records|packing-records|shipment-records/:id/undo|correct`）、全部库存写接口（配件调整、成品建档、成品调整）、`POST /imports/:entity/commit` 以及生产单价开关。
+- 订单流转、撤销/修正、导入提交与库存写接口的请求哈希均包含路径资源 ID：同一个键打到另一个订单/记录/批次会被判为“同键异体”并返回 409。
 
 ### 1.4 分页与时间
 
@@ -58,7 +58,8 @@
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | Zod 校验失败，`details` 为 `{path,message}[]` |
 | 400 | `CANNOT_DISABLE_SELF` / `CANNOT_CHANGE_OWN_ROLE` | 管理员对自己做危险操作 |
-| 400 | `ATTACHMENT_REQUIRED` / `ATTACHMENT_TYPE_NOT_ALLOWED` / `ATTACHMENT_EMPTY` / `ATTACHMENT_TOO_LARGE` | 上传校验 |
+| 400 | `ATTACHMENT_REQUIRED` / `ATTACHMENT_TYPE_NOT_ALLOWED` / `ATTACHMENT_TYPE_MISMATCH` / `ATTACHMENT_EMPTY` | 上传校验 / 内容魔数不匹配 |
+| 413 | `PAYLOAD_TOO_LARGE` | 超过 1MB（JSON）或 5MB / 2MB（附件 / 导入文件）限制 |
 | 401 | `AUTH_INVALID_CREDENTIALS` | 用户名/密码错误或账号停用（统一文案） |
 | 401 | `NOT_LOGGED_IN` / `SESSION_EXPIRED` | 未登录 / 会话失效 |
 | 403 | `FORBIDDEN` | 角色或部门不匹配 |
@@ -74,11 +75,11 @@
 | 409 | `QC_DECISION_PENDING` / `QC_ALL_INSPECTED` / `QC_PARENT_NOT_REWORK` / `QC_REWORK_COMPLETE` | 上一轮未决策 / 首检已满 / 父记录非返工 / 返工已复检完 |
 | 409 | `EXCEPTION_REVIEW_REQUIRED` / `EXCEPTION_REVIEW_IN_PROGRESS` / `EXCEPTION_QC_PENDING_DECISION` | 手填 `WAITING_QC` / 同任务已有复核 / 质检未决策 |
 | 409 | `EXCEPTION_QC_REQUIRED` / `EXCEPTION_QC_NOT_PASSED` | 质量异常无凭证 / 关联质检未 PASS |
-| 409 | `RECORD_ALREADY_VOIDED` / `UNDO_WINDOW_EXPIRED` | 记录已作废 / 超过 10 分钟撤销窗口（`details.undoableUntil`） |
+| 409 | `RECORD_ALREADY_VOIDED` / `UNDO_WINDOW_EXPIRED` / `QC_RECORD_VOIDED` | 记录已作废 / 超过 10 分钟撤销窗口 / 已作废质检不能决策 |
 | 409 | `UNDO_HAS_PRODUCTION` / `UNDO_HAS_PLATING` / `UNDO_HAS_QC` / `UNDO_HAS_CHILD_QC` / `UNDO_HAS_PACKING` / `UNDO_HAS_SHIPMENT` | R12F 下游依赖未解除，必须按依赖逆序撤销 |
 | 409 | `UNDO_EXCEPTION_REVIEWING` / `UNDO_EXCEPTION_REFERENCED` | 被待复核异常引用 / 是已解决异常的凭证 |
 | 422 | `QC_PASS_WITH_UNQUALIFIED` / `QC_NO_UNQUALIFIED` / `QC_EXCEEDS_REWORK` | PASS 带不合格 / 无不合格却返工报废 / 复检超返工量 |
-| 422 | `EXCEPTION_NO_PRODUCTION` / `EXCEPTION_NO_PRODUCED_QTY` / `EXCEPTION_NO_QC_BASIS` / `EXCEPTION_QC_NOT_AVAILABLE` | 复核前置条件不满足 |
+| 422 | `EXCEPTION_NO_PRODUCTION` / `EXCEPTION_NO_PRODUCED_QTY` / `EXCEPTION_NO_QC_BASIS` / `EXCEPTION_QC_NOT_AVAILABLE` / `ORDER_PRODUCTION_MISMATCH` | 复核前置条件不满足 / 订单与生产任务不匹配 |
 | 422 | 业务码，如 `ARRIVAL_EXCEEDS_REMAINING`、`QC_QTY_MISMATCH`、`PACKING_EXCEEDS_REMAINING`、`SHIPMENT_EXCEEDS_LIMIT` | 业务规则拒绝 |
 | 422 | `IMPORT_HAS_ERRORS` / `IMPORT_DEPARTMENT_INVALID` | 预检有错误行 / 部门无效 |
 | 422 | `SUPPLIER_NOT_IN_PART_SET` | 配件配置了供应商集合，但采购选了集合外供应商 |
@@ -113,7 +114,7 @@
 
 | 方法/路径 | 请求体 | 成功 | 说明 |
 | --- | --- | --- | --- |
-| `GET /customers`、`GET /suppliers` | — | 200 分页 | 含 `active`、`createdAt` |
+| `GET /customers`、`GET /suppliers` | — | 200 分页 | 含 `active`、`createdAt`；非 ADMIN/LOGISTICS 的 `contact`/`phone` 返回 `null` |
 | `POST /customers`、`POST /suppliers` | `{code?, name, contact?, phone?, type?}`；`type ∈ NORMAL/ELECTROPLATING`，默认 NORMAL | 201 | 编码留空自动生成 `CUS-xxxx`/`SUP-xxxx` |
 | `PATCH /customers/:id`、`PATCH /suppliers/:id` | 至少一个：`{code?,name,contact?,phone?,type?,active?}`（名字/编码规则同上） | 200 | 只改主数据；订单/采购快照不变 |
 | `GET /parts` | — | 200 分页 | |
@@ -222,15 +223,15 @@
 
 | 方法/路径 | 角色 | 请求 | 成功 | 拒绝 |
 | --- | --- | --- | --- | --- |
-| `POST /orders/:id/attachments` | 登录 | multipart，单文件字段 | 201 `{id,fileName,mimeType,size,createdAt,uploadedByName}` | 415/400 类型不允许、空文件、>5MB；403 Origin 不符 |
+| `POST /orders/:id/attachments` | 登录 | multipart，单文件字段 | 201 `{id,ownerType,ownerId,fileName,mimeType,size,createdAt,uploadedById,uploadedByName}` | 400 类型/魔数/空文件、413 >5MB；403 Origin 不符 |
 | `GET /orders/:id/attachments` | 登录 | — | 200 附件列表（软删除除外） | 404 订单不存在 |
-| `POST /:ownerType/:ownerId/attachments` | 登录 | multipart；`ownerType ∈ order/purchase/production/qc/shipment` | 201 附件 | 404 `OWNER_NOT_FOUND`、400 类型/大小 |
+| `POST /:ownerType/:ownerId/attachments` | 登录 | multipart；`ownerType ∈ order/purchase/production/qc/shipment` | 201 附件（同上） | 404 `OWNER_NOT_FOUND`、400 类型/魔数、413 >5MB |
 | `GET /:ownerType/:ownerId/attachments` | 登录 | — | 200 附件列表（软删除除外） | 404 `OWNER_NOT_FOUND` |
-| `GET /attachments/:id/download` | 登录 | — | 200 文件流，`Content-Disposition` 保留中文名 | 404 `ATTACHMENT_NOT_FOUND` |
+| `GET /attachments/:id/download` | 登录 | — | 200 文件流，`Content-Disposition` 保留中文名 | 404 `ATTACHMENT_NOT_FOUND` / `ATTACHMENT_FILE_MISSING` |
 | `DELETE /attachments/:id` | 上传者或 ADMIN | — | 200 `{id,deleted:true}`，写 `deletedAt` 与审计 | 403 非上传者且非管理员 |
 | `GET /imports/:entity/template.xlsx` | ADMIN | `entity ∈ customer/supplier/part/employee` | 200 xlsx 模板 | 403 |
-| `POST /imports/:entity/preflight` | ADMIN | multipart xlsx，≤2MB、≤500 行 | 201 `{batchId,rowCount,errorCount,errors}`；不写业务表 | 400 表头/类型/空文件 |
-| `POST /imports/:entity/commit` | ADMIN | `{batchId}` | 200 `{batchId,entity,committed}`；单事务整批写入 | 422 `IMPORT_HAS_ERRORS`；409 `IMPORT_ALREADY_COMMITTED` |
+| `POST /imports/:entity/preflight` | ADMIN | multipart xlsx，≤2MB、≤500 行 | 201 `{batchId,rowCount,errorCount,errors}`；不写业务表 | 400 表头/类型/空文件、413 >2MB |
+| `POST /imports/:entity/commit` | ADMIN | `{batchId}` + `Idempotency-Key` | 200 `{batchId,entity,committed}`；单事务整批写入 | 422 `IMPORT_HAS_ERRORS`；409 `IMPORT_ALREADY_COMMITTED` |
 
 允许的 MIME：PDF、PNG、JPEG、WEBP、TXT、CSV、XLSX、DOCX；上限 5MB。
 
@@ -249,7 +250,7 @@
 | 方法/路径 | 认证 | 成功 | 失败 |
 | --- | --- | --- | --- |
 | `GET /health` | 无 | 200 `{status:'ok',database:'up',time,requestId}` | 503 `DATABASE_UNAVAILABLE` |
-| `GET /ready` | 无 | 200 `{status:'ready',checks:[{name,ok,detail?}]}`；检查 database/migrations/uploads | 503 `NOT_READY` |
+| `GET /ready` | 无 | 200 `{status:'ready',checks:[{name,ok,detail?}]}`；检查 database/migrations/uploads（不泄露物理路径或原始异常） | 503 `NOT_READY` |
 
 ## 10. 前端调用与测试对应
 

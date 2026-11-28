@@ -2,6 +2,16 @@
 
 遵循 Keep a Changelog 的写法；版本号从 0.1.0 起，日期为本地日期（Asia/Shanghai）。
 
+## [0.4.0] - 2026-11-28（安全与质量加固）
+
+在 0.4.0 基础上完成全仓代码质量、安全与备份恢复专项修复：
+
+- **备份与恢复（32 表原子化）**：`backup-tables.ts` 补齐 `devices`、`part_suppliers`、`plating_orders`、`import_batches` 至全部 32 张表；`backup.ts` 改用 `RepeatableRead` 一致性快照事务；`restore.ts` 全表判空并将 `TRUNCATE` 与 32 表写入合入同一 Prisma 事务；`backend/tsconfig.json` 纳入 `scripts/**/*.ts`。
+- **权限与防泄密**：`unitPriceForWorker` 收紧为仅本部门 `PRODUCTION` 可见；`/customers`、`/suppliers` 对非 `ADMIN`/`LOGISTICS` 脱敏 `contact`/`phone`；异常上报校验 A29 跨部门拒绝与订单/任务一致；`/ready` 不再泄露物理路径与原始异常；`sessions` 新增 `sessionVersion` 列并在请求鉴权时真实校验。
+- **附件与导入**：附件上传增加魔数校验防类型伪装、超限 413 独立文案、DB 失败清理磁盘文件、下载存在性与路径检查、补齐 `uploadedById`/`uploadedByName`；导入 `commit` 接入 `runIdempotent` 与原子抢占防并发。
+- **并发、幂等与精度**：订单流转与撤销统一加 `orders` 单点 `FOR UPDATE` 行锁；流转幂等键统一绑定 `{ resourceId, payload }`；已作废质检拒绝决策；异常复核改用 `sumActive`；看板与导出金额改用 `Prisma.Decimal`；修复 `tables.css` 语法警告、前端非 HTTPS `generateUuid()` 降级与按用户隔离订单草稿键（A31）；移除根目录未填模板 `plan.md`。
+- **验证**：`npm run typecheck`、`npm run build` 0 错误 0 警告；`npm test` 16 文件 / 178 用例全部通过；0.4.0 32 表备份与隔离恢复演练（2329 行、3 附件）全部核对一致。
+
 ## [0.4.0] - 2026-11-26
 
 R12F 撤销修正。
