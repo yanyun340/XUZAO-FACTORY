@@ -1,7 +1,7 @@
 # 订单状态与数量规则
 
 版本：0.4.0｜实现：`backend/src/domain/flow.ts`、`backend/src/domain/status.ts`、`backend/src/routes/flow.ts`、`backend/src/routes/record-undo.ts`
-更新时间：2026-11-26
+更新时间：2026-11-28
 
 本文是订单主链的唯一权威口径。前端只渲染 `allowedActions`，任何提交都会在后端重新校验；文档、接口和测试不一致时以本表与代码为准，并同步修正文档。
 
@@ -34,7 +34,7 @@ PENDING_PURCHASE ──采购下单──▶ PURCHASING ──生产下发──
 | --- | --- | --- | --- |
 | `PENDING_PURCHASE` | 待采购 | 订单创建 | 管理员创建采购单 |
 | `PURCHASING` | 采购中 | 采购单创建 | 到货可多次；采购到齐且无生产任务时管理员下发生产 |
-| `IN_PRODUCTION` | 生产中 | 生产任务创建 | 生产部门反馈后，管理员下发育检 |
+| `IN_PRODUCTION` | 生产中 | 生产任务创建 | 生产部门反馈后，管理员下发质检 |
 | `PENDING_QC` | 待质检 | 质检下发，或异常「下发复核」送入首次质检 | 品控逐批录入 → 管理员逐批判定；全部检验量有归宿（放行/报废）后自动完成 |
 | `QC_DONE` | 质检完成 | 已检量全部放行或报废结算 | 管理员下发包装 |
 | `PACKING` | 包装中 | 包装下发 | 包装登记累计 >0 后，管理员触发发货 |
@@ -214,4 +214,4 @@ marginPercent  = sales = 0 ? 0 : profit / sales × 100
 | 五类记录撤销/修正、窗口、依赖、状态回退 | `backend/tests/undo.test.ts`；`domain.test.ts` 的 R12F 组 |
 | 异常下发复核、凭证校验、留痕豁免、幂等重放 | `backend/tests/collab.test.ts`（R22F×R09F 四例） |
 | 库存扣减不为负 | `backend/tests/inventory.test.ts` |
-| 权限与脱敏 | `backend/tests/auth.test.ts`、`flow.test.ts` 中的角色断言 |
+| 权限与脱敏 | `backend/tests/auth.test.ts`、`flow.test.ts`、`permissions.test.ts`、`collab.test.ts` 中的角色断言 |

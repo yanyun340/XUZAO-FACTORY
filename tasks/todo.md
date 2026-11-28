@@ -14,9 +14,22 @@
 - [x] 附件魔数校验与 413 修复、导入 `commit` 幂等与原子防并发、流转 `orders` 单点行锁与资源 ID 绑定、`Decimal` 精度与作废质检/反馈守卫
 - [x] 运维定时器清理、前端 `generateUuid()` 降级与按用户隔离草稿（A31）、移除根目录模板 `plan.md`；全量 16 文件 / 178 用例通过
 
-## 0.2.0 已完成（有验证）
+## 0.4.0 已完成（R12F 撤销修正，2026-11-26）
+
+- [x] R12F 五类记录撤销/修正：10 分钟窗口、管理员留痕修正、软作废、三条反向边、下游依赖守卫
+- [x] 新增 `tests/undo.test.ts`（19 条）与 `domain.test.ts` R12F 组（16 条）；全量 16 文件 / 166 用例通过
+- [x] 前端「录入记录」台账、倒计时、修正弹窗、390px 布局；`npm run build -w frontend` 通过
+- [x] 文档同步：api-contract、state-and-quantity、data-dictionary、permissions、feature-status、traceability、PRD、ADR-0005、CHANGELOG、tests/README
+
+## 0.3.0～0.3.2 已完成（电镀、审计反查、质检返工与异常复核，2026-11-23～25）
 
 - [x] R06F 电镀外协：建单/改删/发送/收货、生产闸门、电镀成本入利润（`plating.test.ts`）
+- [x] R23F 审计订单上下文：列表与 xlsx 导出增加 `orderId`/`orderNo` 反查与跳转（`audit.test.ts`）
+- [x] R09F×R22F 质检返工复检与异常下发复核：`PASS`/`REWORK`/`SCRAP` 三态决策、异常凭证校验与留痕豁免（`flow.test.ts`、`collab.test.ts`，15 文件 / 131 用例通过）
+
+## 0.2.0 已完成（有验证，2026-11-14～22）
+
+- [x] R01F 受控设备：按账号开启、待批准/批准/吊销/删除、解绑踢下线（`devices.test.ts`）
 - [x] R02F 配件多供应商、默认供应商唯一、供应商类型、采购集合校验（`part-suppliers.test.ts`）
 - [x] R08F 工艺价部门/任务开关、变更历史、导出/附件权限断言（`permissions.test.ts`）
 - [x] R17F 五类附件层级、软删除、7 天清理任务（`attachments.test.ts`）
@@ -30,20 +43,11 @@
 - [x] 全量回归：12 个测试文件 / 96 个用例通过；`npm run typecheck`、`npm run build` 通过
 - [x] 文档同步：feature-status、traceability、CHANGELOG、demo-script、operations、api-contract、data-dictionary、permissions
 
-## 已完成（交付）
+## 0.1.0 历史交付与基础清单（2026-11-04）
 
 - [x] 交付包 `xuzao-factory-v0.1.0-20261104.zip`：已排除 `.env`、`node_modules`、`dist/`、`backups/`、`storage/uploads*`、`.shots/`、`.git/`
 - [x] 答辩材料 `docs/demo-script.md`：演示顺序、失败场景、常见问答
 - [x] 交付前自检：测试 51/51、类型检查与构建通过、恢复报告、包内排除项、文档链接与状态一致性
-
-## 0.4.0 已完成（有验证）
-
-- [x] R12F 五类记录撤销/修正：10 分钟窗口、管理员留痕修正、软作废、三条反向边、下游依赖守卫
-- [x] 新增 `tests/undo.test.ts`（19 条）与 `domain.test.ts` R12F 组（16 条）；全量 16 文件 / 166 用例通过
-- [x] 前端「录入记录」台账、倒计时、修正弹窗、390px 布局；`npm run build -w frontend` 通过
-- [x] 文档同步：api-contract、state-and-quantity、data-dictionary、permissions、feature-status、traceability、PRD、ADR-0005、CHANGELOG、tests/README
-
-## 已完成（有验证）
 
 ### 环境与身份
 

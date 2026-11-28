@@ -1,7 +1,7 @@
 # 数据字典与迁移
 
 版本：0.4.0｜对应：`backend/prisma/schema.prisma` 与最新迁移
-更新时间：2026-11-26
+更新时间：2026-11-28
 
 ## 1. 全局约定
 
@@ -316,7 +316,7 @@ M 交付按“单产品”验收，但表结构允许一单多条明细；当前
 
 | 项 | 说明 |
 | --- | --- |
-| 迁移文件 | 初始迁移 `20261104112845_init`；增量迁移见 `backend/prisma/migrations/`（最新为 `20261125160849_record_void`，为五类记录与 `qc_decisions` 加作废列） |
+| 迁移文件 | 初始迁移 `20261104112845_init`；增量迁移见 `backend/prisma/migrations/`（共 12 个迁移，最新为 `20261128140000_session_version`，为 `sessions` 增加 `sessionVersion` 列，紧接 `20261125160849_record_void`） |
 | 测试库 | `prisma migrate deploy` 由 `backend/tests/global-setup.ts` 自动执行，然后清空业务表 |
 | 演示数据 | `backend/prisma/seed-demo.ts`，按唯一业务键 upsert，可重复执行；生产环境直接拒绝 |
 | 编号同步 | `syncCodeSequences` 在夹具/种子写入硬编码编码后抬高计数器，避免自动编号撞唯一键 |

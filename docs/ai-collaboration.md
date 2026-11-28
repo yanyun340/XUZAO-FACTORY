@@ -1,6 +1,6 @@
 # AI 协作与本人工作说明
 
-版本：0.3.0｜更新：2026-11-23
+版本：0.4.0｜更新：2026-11-28
 目的：满足 R27 对“真实 AI 修改证据”的要求，说明哪些由 AI 辅助、哪些由本人完成、如何验证，以及哪些 AI 建议被拒绝或修正。
 
 ## 1. 使用范围
@@ -26,7 +26,7 @@ AI 输出不直接作为“已完成”证据；证据以 `tests/reports/` 与�
 | 附件备份缺口 | 指出备份只导表、不导附件，R26 会不完整 | 采纳；实现 `.assets` 目录、SHA-256、恢复校验与隔离目录护栏；实际重跑备份恢复 | `backend/scripts/backup.ts`、`restore.ts`、`tests/reports/2026-11-04-backup-restore.md` |
 | 成品库存并发建档 | 建议补并发用例，并提示“先查后建”会撞唯一键 | 采纳；把 `P2002` 翻译为 `PRODUCT_ALREADY_EXISTS`，新增 8 并发用例；实际运行通过 | `routes/inventory.ts`、`inventory.test.ts` |
 | 文档套件 | 按模板起草 README、PRD、架构、接口、数据字典等 | 逐项改为本项目真实路径、命令和数字；删除模板占位与未实现承诺；状态表区分“已验收/已实现/进行中” | `docs/`、根目录文档 |
-| 电镀说明 | 建议在采购表单标注“不适用” | 采纳；加一行说明，避免“接受请求但不处理” | `FlowPanel.tsx` |
+| 电镀说明 | 建议在采购表单标注“不适用”（0.1.0 早期；0.3.0 已实现 R06F 电镀外协） | 采纳；加一行说明，避免“接受请求但不处理” | `FlowPanel.tsx` |
 
 ## 3. 被拒绝或修正的 AI 建议
 
@@ -64,7 +64,17 @@ AI 输出不直接作为“已完成”证据；证据以 `tests/reports/` 与�
 | 看板利润泄露 | AI 定位 `collab.ts` 对所有登录角色返回 `profit` | 本人改为 `canSeeMoney` 判定后返回 `null`，并补 5 个角色断言 |
 | 通知分类 | AI 提议写入时确定分类、查询不反推 | 本人采用枚举 + 映射表，保留历史通知的可解释性 |
 | 异常处置 | AI 给出状态迁移与通知/审计落点 | 本人收紧为单向迁移，解决必须写说明，补非法迁移 409 |
-| 库存幂等 | AI 指出请求哈希需包含资源 ID | 本人把 `{id,...body}` 纳入哈希，并补跨资源 409 用例 |
+| 库存幂等 | AI 指出请求哈希需包含资源 ID | 本人把 `{id,...body}` 纳入哈希，并补跨资源 409 用例（0.4.0 安全加固已升级为 `{ resourceId: id, payload: body }` 防字段名覆盖） | `routes/inventory.ts`、`inventory.test.ts` |
 | 回退演练 | AI 给出“旧代码 + 新结构”的演练方式 | 本人实际启动 0.1.0 源码，完成登录、读单、建单，记录在 `tests/reports/2026-11-14-deploy-rollback.md` |
 
-所有新增测试均在本机隔离库实际执行；文档中的“已验收”只对应 `tests/reports/2026-11-14-backend-tests.md` 中真实通过的用例。
+（0.2.0 新增测试均在隔离库实测，记录见 `tests/reports/2026-11-14-backend-tests.md`。）
+
+## 7. 0.3.0–0.4.0 与安全加固的 AI 协作记录
+
+| 事项 | AI 参与 | 本人判断与验证 |
+| --- | --- | --- |
+| R06F 电镀外协、R09F/R22F 异常复核与 R12F 撤销修正 | 起草外协单状态机、质检多轮决策与五类记录软作废方案 | 对照任务书敲定关键取舍：异常单只引用质检不写数量（ADR-0004）；撤销用软作废 + 三条反向边 + 下游依赖守卫（ADR-0005），补充 `plating.test.ts`、`collab.test.ts`、`undo.test.ts` 并在隔离库跑通 |
+| 备份漏 4 表与非原子恢复（2026-11-28） | 交叉核验定位 `backup-tables.ts` 漏掉 `devices`、`plating_orders`、`part_suppliers`、`import_batches`，`restore.ts` 清表与写入不在同一事务 | 调整优先级为 P0 第一位：补齐 32 张表、`backup.ts` 改 `RepeatableRead` 快照、`restore.ts` 全表判空并同事务写入；实测恢复 2329 行 + 3 附件到新隔离库核对一致（`tests/reports/2026-11-28-backup-restore.md`） |
+| 幂等键资源绑定纠偏（2026-11-28） | 有建议把路径 `id` 拼进 `operation` 字符串；另提出应保持 `operation` 不变并将资源 ID 纳入请求哈希 | 拒绝把 `id` 拼进 `operation`（会导致同一 `Idempotency-Key` 打到两个订单变成两条独立记录，破坏 A31/契约跨资源 409 口径）；采用 `{ resourceId: id, payload: body }` 统一绑定 `flow.ts` 与 `record-undo.ts` 并补测 |
+| `NewOrderPage` 草稿隔离归因纠偏（2026-11-28） | 有分析怀疑非管理员访问 `/orders/new` 会覆盖空白草稿；经核对代码确认 hooks 写回的是已加载的同一份草稿 | 定位真实问题是全局 `DRAFT_KEY` 跨用户串草稿（违反 A31）；改为按 `user.id` 命名草稿键并清理旧键，同时将 `/orders/new` 收口进 `<RequireAdmin />` |
+| 全仓安全与质量加固（2026-11-28） | 协助梳理 `unitPriceForWorker` 角色边界、客户/供应商脱敏、`/ready` 物理路径泄露、附件魔数校验、`orders` 单点 `FOR UPDATE` 行锁与 `Decimal` 精度 | 逐项在代码与单测落地，执行 `npm run typecheck`、`npm run build` 与 `npm test`（16 文件 / 178 用例全部通过，见 `tests/reports/2026-11-28-security-quality-fixes.md`） |

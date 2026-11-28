@@ -1,7 +1,7 @@
 # 角色与权限
 
 版本：0.4.0｜实现：`backend/src/auth/guards.ts`、`backend/src/domain/orders.ts`、`backend/src/routes/record-undo.ts`、各路由守卫
-更新时间：2026-11-26
+更新时间：2026-11-28
 
 权限分为三层：**能不能登录**、**能不能调用接口**、**能不能看到字段**。三层都在后端执行，前端隐藏按钮只是体验优化，不构成安全边界。
 
@@ -114,3 +114,5 @@
 | 生产反馈跨部门 403 | `backend/tests/flow.test.ts` |
 | 通知只能标记本人已读 | `backend/tests/jobs.test.ts` |
 | 改角色/重置密码后旧会话失效 | `backend/tests/auth.test.ts` |
+| 生产计件单价同部门前置、客户/供应商脱敏、订单 xlsx 导出权限 | `backend/tests/permissions.test.ts` |
+| 看板利润脱敏、生产跨部门上报异常 403 | `backend/tests/collab.test.ts` |

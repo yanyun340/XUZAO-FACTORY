@@ -79,7 +79,7 @@
 | 后端测试 | 根目录 | `npm test` | 会清空 `xuzao_test` 业务表；不得指向开发库 | `tests/reports/` |
 | 健康检查 | 根目录 | `curl http://127.0.0.1:3001/api/v1/health` | 需 API 与数据库已启动 | 终端 |
 | 备份 | `backend/` | `npm run backup` | 读开发库与附件 | 输出目录 |
-| 恢复 | `backend/` | `npm run restore -- <file> --target <隔离库> --upload-dir <隔离目录>` | 仅隔离库 | `tests/reports/2026-11-04-backup-restore.md` |
+| 恢复 | `backend/` | `npm run restore -- <file> --target <隔离库> --upload-dir <隔离目录>` | 仅隔离库 | `tests/reports/2026-11-28-backup-restore.md` |
 | 前端视觉检查 | 仓库根 | 按全局 CLAUDE.md 的 browser-cdp + 截图流程 | 需 dev server；截图不入交付包 | `.shots/` |
 
 测试必须实际执行后再记录；未执行写“未执行”，失败写失败输出，不预填通过。

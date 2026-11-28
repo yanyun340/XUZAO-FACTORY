@@ -2,7 +2,7 @@
 
 一单到底的工厂业务协同管理系统：从接单、采购、到货、生产、质检、包装到发货，把一条订单的完整链路放进同一个可追溯的系统里。
 
-版本：`0.4.0`｜更新：2026-11-26｜源码：[github.com/yanyun340/XUZAO-FACTORY](https://github.com/yanyun340/XUZAO-FACTORY)（`main` 分支）
+版本：`0.4.0`｜更新：2026-11-28｜源码：[github.com/yanyun340/XUZAO-FACTORY](https://github.com/yanyun340/XUZAO-FACTORY)（`main` 分支）
 适用：启明之星第三轮考核交付 ｜ 开发者：本人独立完成
 
 ## 1. 用途与功能状态
@@ -93,14 +93,17 @@ npm install
 cp .env.example backend/.env
 #    编辑 backend/.env，至少设置 SEED_DEMO_PASSWORD
 
-# 3. 建表（开发库）
+# 3. 另开终端启动内嵌 PostgreSQL（等待 55432 端口就绪后继续）
+npm run db
+
+# 4. 建表（开发库）
 npm run migrate
 
-# 4. 写入合成演示数据（可重复执行）
+# 5. 写入合成演示数据（可重复执行）
 npm run seed
 ```
 
-预期：第 3 步输出迁移已应用；第 4 步输出演示账号与基础数据数量。失败时先看数据库是否已启动（第 6 节），再核对 `DATABASE_URL`。
+预期：第 4 步输出迁移已应用；第 5 步输出演示账号与基础数据数量。失败时先确认 `npm run db` 已就绪（第 6 节），再核对 `DATABASE_URL`。
 
 演示账号为 `admin`、`logistics`、`production`、`qc`、`packing`，密码取自 `SEED_DEMO_PASSWORD`。仓库不提供固定有效口令，也不包含任何真实客户或员工资料。
 

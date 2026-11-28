@@ -1,7 +1,7 @@
 # API 契约
 
 版本：0.4.0｜Base URL：`/api/v1`
-更新时间：2026-11-26
+更新时间：2026-11-28
 实现：`backend/src/routes/*.ts`；前端封装：`frontend/src/api/client.ts`
 
 ## 1. 通用规则

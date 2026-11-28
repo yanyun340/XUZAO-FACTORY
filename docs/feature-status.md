@@ -1,6 +1,6 @@
 # 功能状态表（R01–R27）
 
-版本：0.4.0｜更新：2026-11-26
+版本：0.4.0｜更新：2026-11-28
 口径：`M` 为最低实现；`F` 为可选加分项。状态只写**当前代码实际做到的事**，未选做直接写“未选做”，不把 M 降级为加分项。
 
 状态含义：
@@ -28,7 +28,7 @@
 | R13 配件库存 | 已验收 | `routes/inventory.ts`、`lib/inventory.ts` | A18、A19、A20；`tests/inventory.test.ts` | 手工调整；原子 SQL；非负；流水；幂等 |
 | R14 成品库存 | 已验收 | 同上 + `ensureProductInventories` | A18、A19、A20；`tests/inventory.test.ts` | 首次建档并发已测；不做来源余量校验（F） |
 | R15 利润 | 已验收 | `domain/flow.ts` `computeProfit` | A22；`tests/domain.test.ts` | Decimal、人民币不含税；预计口径 |
-| R16 时间线与状态 | 已验收 | `timeline_events`、`computeAllowedActions` | A23；`tests/domain.test.ts` | 八阶段（电镀不适用）；无撤销/异常标记 |
+| R16 时间线与状态 | 已验收 | `timeline_events`、`computeAllowedActions` | A23；`tests/domain.test.ts` | 八阶段（电镀不适用）；R12F 撤销事件已入时间线，无异常标记 |
 | R17 附件 | 已验收 | `routes/attachments.ts` | A24；`tests/attachments.test.ts` | 五类层级、白名单、5MB、软删除、清理 |
 | R18 导入 | 已验收 | `routes/imports.ts`、`ImportDialog.tsx` | A25；`tests/imports.test.ts` | 四类基础数据；预检 + 整批原子 |
 | R19 导出 | 已验收 | `routes/export.ts` | A26；`tests/permissions.test.ts` | 订单列表 xlsx，服务端鉴权，≤10000 行 |
@@ -38,7 +38,7 @@
 | R23 审计 | 已验收 | `lib/audit.ts`、`routes/audit.ts` | A30；`tests/audit.test.ts` | 检索、分面、差异、xlsx 导出；无改删接口 |
 | R24 重试与弱网 | 已验收 | `apiPost` 幂等键、`NewOrderPage` 草稿、库存幂等键 | A31；`tests/inventory.test.ts` | 本地草稿恢复；幂等重放；无持久待同步队列 |
 | R25 可靠性 | 已验收 | 事务、Zod、幂等绑定、库存原子、唯一约束 | A19、A20、A32；`tests/inventory.test.ts` | 失败注入回滚、同键并发、跨资源冲突 |
-| R26 环境交付 | 已验收 | `scripts/db.mjs`、迁移、种子、备份/恢复、`/ready`、生产静态托管 | A33、A34；`tests/ops.test.ts`、`tests/reports/2026-11-14-deploy-rollback.md` | 库 + 附件恢复到新隔离环境；应用回退演练完成 |
+| R26 环境交付 | 已验收 | `scripts/db.mjs`、迁移、种子、备份/恢复、`/ready`、生产静态托管 | A33、A34；`tests/ops.test.ts`、`tests/reports/2026-11-28-backup-restore.md`、`tests/reports/2026-11-14-deploy-rollback.md` | 库 + 附件恢复到新隔离环境；应用回退演练完成 |
 | R27 AI 与文档 | 已验收 | `docs/`、根 README、PRD、AGENTS、CONSTRAINTS、`docs/ai-collaboration.md` | A35 | 文档与本轮执行结果同步；未完成项如实标注 |
 
 ## 2. F 选做项

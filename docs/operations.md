@@ -1,6 +1,6 @@
 # 运行与运维手册
 
-版本：0.4.0｜更新：2026-11-26
+版本：0.4.0｜更新：2026-11-28
 适用：本地开发、验收演示、干净环境启动、备份恢复与回退演练
 
 ## 1. 前置条件
@@ -20,9 +20,10 @@
 npm install                     # 根目录一次装好 backend 与 frontend
 cp .env.example backend/.env
 # 编辑 backend/.env，至少设置 SEED_DEMO_PASSWORD（≥8 位，非真实口令）
+npm run db                      # 另开终端启动内嵌 PostgreSQL，待 55432 就绪
 npm run migrate                 # 创建/更新开发库结构
 npm run seed                    # 写入合成演示数据（可重复执行）
-npm run dev                     # 同时启动数据库、API、前端
+npm run dev                     # 若已单独开 db，可改为分终端启动 backend 与 frontend
 ```
 
 访问 <http://localhost:5173>。`npm run dev` 会依次等待数据库端口、API 端口就绪再启动下一项，因此首次启动比单独执行慢。
@@ -173,7 +174,7 @@ npm run restore -- backups/xuzao-backup-2026-11-28T14-07-13.json \
 | 写请求 403 `FORBIDDEN` | 角色无权限 | 对照 `docs/permissions.md`；不要绕过服务端守卫 |
 | 生产环境 seed 报错 | 种子拒绝写入生产 | 正常行为；生产数据应由业务流程产生 |
 | 备份报“附件文件缺失” | 数据库有附件记录但 `UPLOAD_DIR` 下无文件 | 先恢复附件目录，再重新备份 |
-| 恢复报“目标库已有 N 条订单数据” | 护栏生效 | 换新库名，或确认是隔离库后加 `--force` |
+| 恢复报“目标库表 xxx 已有 N 条数据” | 护栏生效 | 换新库名，或确认是隔离库后加 `--force` |
 | Windows 中文路径下 initdb 失败 | 旧版本路径问题 | 确认使用项目自带 `scripts/db.mjs`（会转到用户目录） |
 
 ## 10. 回退

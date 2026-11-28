@@ -1,7 +1,7 @@
 # 架构说明
 
 版本：0.4.0｜基线：Node 24 + TypeScript（ESM）+ Fastify 5 + Prisma 7 + PostgreSQL 18 + React 19 + Vite 6
-更新时间：2026-11-26
+更新时间：2026-11-28
 
 ## 1. 系统上下文
 
@@ -48,9 +48,9 @@
 1. 页面：`frontend/src/pages/OrderDetailPage.tsx` 渲染 `FlowPanel`，物流角色看到 `record-arrival` 动作。
 2. 客户端：`apiPost(path, body, { 'Idempotency-Key': key })`，同一次业务意图在失败重试时复用同一个键。
 3. 路由：`backend/src/routes/flow.ts` 的 `POST /api/v1/purchases/:id/arrivals`。
-4. 认证：`authenticate` 读取 `xuzao_session` Cookie → SHA-256 后查 `sessions`，校验未过期、未撤销、用户启用；`requireRoles('LOGISTICS')` 再校验角色。
-5. 校验：Zod 校验 UUID 与正整数数量；`runIdempotent` 校验 `Idempotency-Key` 格式与请求体哈希。
-6. 业务事务：同一事务内检查采购单状态为 `PURCHASING`、累计到货不超过采购量 → 写 `arrival_records` → 写时间线 + 通知 → 写审计 → 记录幂等结果。
+4. 认证：`authenticate` 读取 `xuzao_session` Cookie → SHA-256 后查 `sessions`，校验未过期、未撤销、用户启用且 `session.sessionVersion === user.sessionVersion`；`requireRoles('LOGISTICS')` 再校验角色。
+5. 校验：Zod 校验 UUID 与正整数数量；`runIdempotent` 校验 `Idempotency-Key` 格式与 `{ resourceId, payload }` 请求体哈希。
+6. 业务事务：同一事务内先通过 `SELECT ... FROM orders WHERE id = ... FOR UPDATE` 获取订单单点行锁，再检查采购单状态为 `PURCHASING`、累计到货不超过采购量 → 写 `arrival_records` → 写时间线 + 通知 → 写审计 → 记录幂等结果。
 7. 响应：重新读取完整订单聚合，按角色脱敏后返回 `{ data, meta }`；重放时带 `Idempotent-Replayed: true`。
 8. 前端：用返回的权威订单详情替换本地状态，不自行推断成功。
 
@@ -75,7 +75,7 @@
 | --- | --- |
 | CSRF | 写请求必须是 `application/json`；multipart 额外要求 `Origin === APP_ORIGIN`；Cookie `SameSite=Lax` |
 | 注入 | Prisma 参数化查询；原生 SQL 只用于固定语句 + 绑定参数 |
-| 上传 | MIME 白名单、5MB 限制、服务端 UUID 文件名、`flag: 'wx'`、客户端文件名仅作展示 |
+| 上传 | MIME 白名单 + 文件魔数（Magic Bytes）校验防类型伪装、5MB 限制、服务端 UUID 文件名、`flag: 'wx'`、客户端文件名仅作展示 |
 | 响应头 | `nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: same-origin`、`Cache-Control: no-store` |
 | 错误泄露 | 统一信封；5xx 只回 `服务器内部错误`，详细堆栈只进服务端日志 |
 | 附件访问 | 下载必须登录；文件名不进路径拼接 |
@@ -97,7 +97,7 @@
 | 决策 | 理由 | 代价/限制 |
 | --- | --- | --- |
 | 内置 PostgreSQL 二进制而非要求本机安装 | 干净环境可复现，无管理员权限 | 首次复制约 108MB；Windows 中文路径需转到用户目录 |
-| 逻辑备份 JSON + 附件目录 | 内嵌发行版没有 `pg_dump` | 大数据量时不如物理备份快；当前规模 602 行 |
+| 逻辑备份 JSON + 附件目录 | 内嵌发行版没有 `pg_dump` | 大数据量时不如物理备份快；当前规模 32 张表、2329 行 |
 | 单机进程内定时任务 | 不引入额外基础设施 | 多实例会重复触发（有业务日期去重兜底） |
 | 订单聚合在应用层计算 | 规则可测试、快照字段清晰 | 订单详情查询会带出多条子记录，超大订单需分页/汇总表 |
 | 质检按“录入 → 决策”两段分离 | 品控只记录结果，返工/报废由管理员决定，异常单不能直接改数量 | 多做一次决策动作；返工复检需要多一轮记录 |
