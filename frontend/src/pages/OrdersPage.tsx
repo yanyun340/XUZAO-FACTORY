@@ -1,11 +1,10 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ApiError, apiDownload, apiGetPage } from '../api/client';
-import type { OrderStatus, OrderSummary, PageMeta } from '../api/types';
+import { ApiError, apiDownload, apiGet, apiGetPage } from '../api/client';
+import type { Customer, OrderStatus, OrderSummary, PageMeta } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   PlusIcon,
@@ -45,7 +44,12 @@ export function OrdersPage() {
 
   const [queryInput, setQueryInput] = useState('');
   const [keyword, setKeyword] = useState('');
-  // 看板下钻：/orders?status=IN_PRODUCTION 直接落到对应状态。
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerId, setCustomerId] = useState(searchParams.get('customerId') ?? '');
+  const [ownerId, setOwnerId] = useState(searchParams.get('ownerId') ?? '');
+  const [from, setFrom] = useState(searchParams.get('from') ?? '');
+  const [to, setTo] = useState(searchParams.get('to') ?? '');
+  // 看板下钻：/orders?status=IN_PRODUCTION&ownerId=...&from=...&to=... 直接落到对应口径。
   const [status, setStatus] = useState<OrderStatus | ''>(
     (searchParams.get('status') as OrderStatus | null) ?? '',
   );
@@ -55,12 +59,28 @@ export function OrdersPage() {
 
   useEffect(() => {
     let cancelled = false;
+    apiGet<Customer[]>('/customers?page=1&pageSize=100')
+      .then((rows) => {
+        if (!cancelled) setCustomers(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError(null);
 
     const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (status) params.set('status', status);
     if (keyword) params.set('keyword', keyword);
+    if (customerId) params.set('customerId', customerId);
+    if (ownerId) params.set('ownerId', ownerId);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
 
     apiGetPage<OrderSummary[]>(`/orders?${params.toString()}`)
       .then((result) => {
@@ -79,7 +99,7 @@ export function OrdersPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, status, keyword, reloadToken]);
+  }, [page, status, keyword, customerId, ownerId, from, to, reloadToken]);
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
@@ -91,10 +111,20 @@ export function OrdersPage() {
     setQueryInput('');
     setKeyword('');
     setStatus('');
+    setCustomerId('');
+    setOwnerId('');
+    setFrom('');
+    setTo('');
     setPage(1);
   };
 
-  const hasFilters = keyword.length > 0 || status !== '';
+  const hasFilters =
+    keyword.length > 0 ||
+    status !== '' ||
+    customerId !== '' ||
+    ownerId !== '' ||
+    from !== '' ||
+    to !== '';
   const isAdmin = user?.role === 'ADMIN';
 
   // 导出沿用当前筛选条件，而不是导出「当前页」——避免分页误导
@@ -105,6 +135,10 @@ export function OrdersPage() {
       const params = new URLSearchParams();
       if (status) params.set('status', status);
       if (keyword) params.set('keyword', keyword);
+      if (customerId) params.set('customerId', customerId);
+      if (ownerId) params.set('ownerId', ownerId);
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
 
       const { blob, fileName } = await apiDownload(`/orders/export.xlsx?${params.toString()}`);
       const url = URL.createObjectURL(blob);
@@ -167,6 +201,25 @@ export function OrdersPage() {
         </form>
 
         <div className="filter-bar__right">
+          <label className="select-wrap">
+            <span className="select-wrap__label">客户</span>
+            <select
+              className="select"
+              value={customerId}
+              onChange={(event) => {
+                setCustomerId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">全部客户</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label className="select-wrap">
             <span className="select-wrap__label">状态</span>
             <select
@@ -262,9 +315,6 @@ export function OrdersPage() {
               ) : isAdmin ? (
                 <Link className="btn btn--primary" to="/orders/new">
                   <span className="btn__label">创建第一张订单</span>
-                  <span className="btn__trailing">
-                    <ArrowUpRight size={16} />
-                  </span>
                 </Link>
               ) : undefined
             }

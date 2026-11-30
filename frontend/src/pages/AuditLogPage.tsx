@@ -196,7 +196,7 @@ export function AuditLogPage() {
         <label className="audit-filters__field">
           <span>动作</span>
           <select
-            className="input"
+            className="input input--select"
             value={draft.action}
             onChange={(event) => setDraft({ ...draft, action: event.target.value })}
           >
@@ -212,7 +212,7 @@ export function AuditLogPage() {
         <label className="audit-filters__field">
           <span>对象</span>
           <select
-            className="input"
+            className="input input--select"
             value={draft.resourceType}
             onChange={(event) => setDraft({ ...draft, resourceType: event.target.value })}
           >
@@ -228,7 +228,7 @@ export function AuditLogPage() {
         <label className="audit-filters__field">
           <span>操作人</span>
           <select
-            className="input"
+            className="input input--select"
             value={draft.actorId}
             onChange={(event) => setDraft({ ...draft, actorId: event.target.value })}
           >

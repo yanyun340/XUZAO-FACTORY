@@ -45,6 +45,7 @@
 
 .order-table {
   overflow-x: auto;
+  overflow-y: clip;
 }
 
 .order-table__head,
@@ -91,7 +92,6 @@
 @keyframes orderRowIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
 }
 
@@ -192,8 +192,7 @@
   /* 工序推进时淡入新状态，读得出"刚刚变过"；不做逐行入场 */
   transition:
     background-color 180ms var(--ease-out),
-    color 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    color 180ms var(--ease-out);
 }
 
 .stage-cell[data-state='done'] {

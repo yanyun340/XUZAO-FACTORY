@@ -250,4 +250,76 @@ describe('多层级附件与清理（R17F）', () => {
     expect(res.status).toBe(404);
     expect(res.body.error?.code).toBe('ATTACHMENT_FILE_MISSING');
   });
+
+  it('按资源层级和部门范围控制附件权限（A02/A24）', async () => {
+    const { orderId, purchaseId } = await createOrderAndPurchase();
+    const admin = api(app, adminCookie);
+    const logistics = api(app, logisticsCookie);
+    const productionCookie = await login(app, 'production');
+
+    // 创建第二个生产部门与生产账号，用于验证跨部门附件拒绝
+    const deptB = await admin('POST', '/api/v1/departments', {
+      code: 'PROD-ATT-B',
+      name: '附件测试二车间',
+      category: 'PRODUCTION',
+    });
+    expect(deptB.status).toBe(201);
+    const userB = await admin('POST', '/api/v1/users', {
+      username: 'production_att_b',
+      displayName: '二车间生产',
+      password: 'TestPassword123!',
+      role: 'PRODUCTION',
+      departmentId: deptB.body.data.id,
+    });
+    expect(userB.status).toBe(201);
+    const productionB = api(app, await login(app, 'production_att_b', 'TestPassword123!'));
+
+    // 管理员先在订单上挂一个附件
+    const orderFile = multipart('contract.txt', 'text/plain', '含单价合同');
+    const uploaded = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: { ...orderFile.headers, cookie: adminCookie },
+      payload: orderFile.payload,
+    });
+    expect(uploaded.statusCode).toBe(201);
+    const orderAttachmentId = uploaded.json().data.id as string;
+
+    // 现场角色（物流）不能上传、查看、下载订单与采购单附件
+    expect((await logistics('GET', `/api/v1/orders/${orderId}/attachments`)).status).toBe(403);
+    expect((await logistics('GET', `/api/v1/purchase/${purchaseId}/attachments`)).status).toBe(403);
+    expect((await logistics('GET', `/api/v1/attachments/${orderAttachmentId}/download`)).status).toBe(403);
+    const deniedUpload = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: { ...orderFile.headers, cookie: logisticsCookie },
+      payload: orderFile.payload,
+    });
+    expect(deniedUpload.statusCode).toBe(403);
+
+    // 推进到生产下发，验证生产任务附件同部门可读可传、跨部门拒绝
+    const arrival = await logistics('POST', `/api/v1/purchases/${purchaseId}/arrivals`, { quantity: 10 });
+    expect(arrival.status).toBe(201);
+    const dispatched = await admin('POST', `/api/v1/orders/${orderId}/productions`, {
+      departmentId: fx.departments.PROD,
+      processName: '加工',
+      quantity: 10,
+      unitPrice: '1.00',
+    });
+    expect(dispatched.status).toBe(201);
+    const productionId = dispatched.body.data.flow.production.id as string;
+
+    const prodFile = multipart('sop.txt', 'text/plain', '工艺说明');
+    const prodUploaded = await app.inject({
+      method: 'POST',
+      url: `/api/v1/production/${productionId}/attachments`,
+      headers: { ...prodFile.headers, cookie: productionCookie },
+      payload: prodFile.payload,
+    });
+    expect(prodUploaded.statusCode).toBe(201);
+    const prodAttachmentId = prodUploaded.json().data.id as string;
+
+    expect((await productionB('GET', `/api/v1/production/${productionId}/attachments`)).status).toBe(403);
+    expect((await productionB('GET', `/api/v1/attachments/${prodAttachmentId}/download`)).status).toBe(403);
+  });
 });

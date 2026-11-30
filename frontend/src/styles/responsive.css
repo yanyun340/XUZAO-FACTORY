@@ -307,10 +307,6 @@
     font-size: 12px;
   }
 
-  .rail__index {
-    font-size: 8.5px;
-  }
-
   .rail__nav::-webkit-scrollbar {
     display: none;
   }
@@ -399,7 +395,7 @@
   }
 
   .landing__hero {
-    padding: 34px 18px 30px;
+    padding: 20px 18px 18px;
   }
 
   .wordmark__svg {
@@ -407,8 +403,8 @@
   }
 
   .landing__hero-cta {
-    height: 50px;
-    margin-top: 28px;
+    height: 48px;
+    margin-top: 20px;
   }
 
   .landing__stage {
@@ -418,13 +414,13 @@
   }
 
   .landing__demo {
-    padding: 18px 14px 12px;
+    padding: 28px 14px 14px;
     border-radius: 16px;
   }
 
   .login-modal {
     width: calc(100vw - 24px);
-    border-radius: 24px 24px 24px 64px;
+    border-radius: var(--radius-xl);
   }
 
   .login-modal__card {
@@ -492,9 +488,5 @@
     gap: 0;
     padding: 8px 2px;
     font-size: 11.5px;
-  }
-
-  .rail__index {
-    display: none;
   }
 }

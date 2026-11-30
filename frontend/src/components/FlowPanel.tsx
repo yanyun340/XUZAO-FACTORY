@@ -75,11 +75,15 @@ function PurchaseForm({ ctx }: { ctx: Ctx }) {
       .then((rows) => {
         if (cancelled) return;
         setPartSuppliers(rows);
-        if (rows.length > 0) {
-          const preferred = rows.find((row) => row.isDefault) ?? rows[0]!;
+        // R02F：只从启用状态的供应商里预选默认/首个，避免隐藏选中已停用供应商 ID。
+        const activeRows = rows.filter((row) => row.supplierActive);
+        if (activeRows.length > 0) {
+          const preferred = activeRows.find((row) => row.isDefault) ?? activeRows[0]!;
           setSupplierId((current) =>
-            rows.some((row) => row.supplierId === current) ? current : preferred.supplierId,
+            activeRows.some((row) => row.supplierId === current) ? current : preferred.supplierId,
           );
+        } else if (rows.length > 0) {
+          setSupplierId('');
         } else {
           setSupplierId((current) =>
             suppliers.some((supplier) => supplier.id === current) ? current : '',
@@ -757,7 +761,7 @@ function renderAction(action: OrderAction, ctx: Ctx, key: string) {
 export function FlowPanel({ order, onUpdated, focusAction }: PanelProps) {
   const [pending, setPending] = useState<OrderAction | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const keyRef = useRef<{ action: OrderAction; key: string } | null>(null);
+  const keyRef = useRef<{ signature: string; key: string } | null>(null);
 
   const actions = order.allowedActions.filter(
     (action): action is OrderAction => action !== 'view',
@@ -769,12 +773,16 @@ export function FlowPanel({ order, onUpdated, focusAction }: PanelProps) {
   const run = async (action: OrderAction, path: string, body: unknown) => {
     setPending(action);
     setError(null);
-    if (!keyRef.current || keyRef.current.action !== action) {
-      keyRef.current = { action, key: generateUuid() };
-    }
+    // R24：按动作 + 请求体指纹绑定幂等键，弱网原样重试复用同键，修改参数自动换键避免 409。
+    const signature = `${action}:${path}:${JSON.stringify(body ?? null)}`;
+    const activeKey =
+      keyRef.current && keyRef.current.signature === signature
+        ? keyRef.current.key
+        : generateUuid();
+    keyRef.current = { signature, key: activeKey };
     try {
       const next = await apiPost<OrderDetail>(path, body, {
-        'Idempotency-Key': keyRef.current.key,
+        'Idempotency-Key': activeKey,
       });
       keyRef.current = null;
       onUpdated(next);
@@ -797,16 +805,15 @@ export function FlowPanel({ order, onUpdated, focusAction }: PanelProps) {
   if (actions.length === 0) return null;
 
   return (
-    <div className="bezelt" id="flow-actions">
-      <div
-        className={`detail-card detail-card--tight${
-          focusAction && actions[0] === focusAction ? ' detail-card--focus' : ''
-        }`}
-      >
-        <p className="eyebrow">流转操作</p>
-        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
-        {actions.map((action) => renderAction(action, ctx, `${action}-${order.updatedAt}`))}
-      </div>
+    <div
+      id="flow-actions"
+      className={`detail-card detail-card--tight${
+        focusAction && actions[0] === focusAction ? ' detail-card--focus' : ''
+      }`}
+    >
+      <p className="eyebrow">流转操作</p>
+      {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+      {actions.map((action) => renderAction(action, ctx, `${action}-${order.updatedAt}`))}
     </div>
   );
 }
@@ -856,14 +863,16 @@ export function FlowLedger({ order }: { order: OrderDetail }) {
               : '等待管理员决策',
     });
   }
-  if (packing.records.length > 0) {
+  const activePacking = packing.records.filter((record) => !record.voidedAt);
+  if (activePacking.length > 0) {
     rows.push({
       label: '包装',
       value: `${quantities.packedQty} 件`,
-      note: `${packing.records.length} 次登记`,
+      note: `${activePacking.length} 次登记`,
     });
   }
-  if (shipping.records.length > 0) {
+  const activeShipping = shipping.records.filter((record) => !record.voidedAt);
+  if (activeShipping.length > 0) {
     rows.push({
       label: '发货',
       value: `${quantities.shippedQty} / ${quantities.orderQty}`,
@@ -871,15 +880,22 @@ export function FlowLedger({ order }: { order: OrderDetail }) {
     });
   }
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !profit) return null;
+
+  const profitValue = profit ? Number(profit.profit) : 0;
+  const profitToneClass =
+    profitValue > 0
+      ? ' profit__item--positive'
+      : profitValue < 0
+        ? ' profit__item--negative'
+        : '';
 
   return (
-    <section className="bezelt">
-      <div className="detail-card">
-        <div className="detail-card__head">
-          <h2>流转台账</h2>
-          <span className="detail-card__note mono">FLOW</span>
-        </div>
+    <section className="detail-card">
+      <div className="detail-card__head">
+        <h2>{rows.length > 0 ? '流转台账' : '预计利润'}</h2>
+      </div>
+      {rows.length > 0 ? (
         <ul className="ledger">
           {rows.map((row) => (
             <li className="ledger__row" key={row.label}>
@@ -889,7 +905,9 @@ export function FlowLedger({ order }: { order: OrderDetail }) {
             </li>
           ))}
         </ul>
-        {profit ? (
+      ) : null}
+      {profit ? (
+        <>
           <div className="profit">
             <div className="profit__item">
               <span>销售额</span>
@@ -907,17 +925,17 @@ export function FlowLedger({ order }: { order: OrderDetail }) {
               <span>电镀成本</span>
               <strong className="mono">{formatMoney(profit.platingCost)}</strong>
             </div>
-            <div className="profit__item profit__item--total">
+            <div className={`profit__item profit__item--total${profitToneClass}`}>
               <span>预计利润</span>
               <strong className="mono">{formatMoney(profit.profit)}</strong>
               <small>毛利率 {profit.marginPercent}%</small>
             </div>
           </div>
-        ) : null}
-        <p className="detail-card__lock">
-          预计利润按订单快照与有效业务记录计算，不代表客户已付款或工厂已结清费用。
-        </p>
-      </div>
+          <p className="detail-card__lock">
+            预计利润按订单快照与有效业务记录计算，不代表客户已付款或工厂已结清费用。
+          </p>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -927,6 +945,18 @@ interface PriceHistoryEntry {
   actorName: string | null;
   after: unknown;
   createdAt: string;
+}
+
+function formatPriceVisibilityAfter(after: unknown): string {
+  if (after && typeof after === 'object' && 'unitPriceVisible' in after) {
+    return (after as { unitPriceVisible?: unknown }).unitPriceVisible
+      ? '改为现场可见'
+      : '改为仅管理员可见';
+  }
+  if (typeof after === 'boolean') {
+    return after ? '改为现场可见' : '改为仅管理员可见';
+  }
+  return '已更新可见性';
 }
 
 export function PriceVisibilityControl({
@@ -972,45 +1002,42 @@ export function PriceVisibilityControl({
   };
 
   return (
-    <div className="bezelt">
-      <div className="detail-card detail-card--tight">
-        <p className="eyebrow">PRICE SCOPE</p>
-        <h2 className="next-step__owner">工艺单价可见性</h2>
-        <p className="next-step__text">
-          任务级开关：{production.unitPriceVisible ? '现场人员可见' : '仅管理员可见'}。
-          部门级开关在「基础数据 → 部门」配置，只对同部门任务生效。
-        </p>
-        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
-        <div className="exception-dispose__actions">
-          <Button loading={busy} onClick={() => void toggle()}>
-            {production.unitPriceVisible ? '关闭任务级可见' : '开启任务级可见'}
-          </Button>
-          <button
-            type="button"
-            className="text-btn"
-            onClick={() => {
-              setShowHistory((value) => !value);
-              if (!showHistory) void loadHistory();
-            }}
-          >
-            {showHistory ? '收起变更历史' : '查看变更历史'}
-          </button>
-        </div>
-        {showHistory ? (
-          history.length === 0 ? (
-            <p className="next-step__hint">还没有开关变更记录。</p>
-          ) : (
-            <ul className="price-history">
-              {history.map((entry) => (
-                <li key={entry.id} className="price-history__item mono">
-                  {formatDateTime(entry.createdAt)} · {entry.actorName ?? '系统'} ·{' '}
-                  {JSON.stringify(entry.after)}
-                </li>
-              ))}
-            </ul>
-          )
-        ) : null}
+    <div className="detail-card detail-card--tight">
+      <h2 className="next-step__owner">工艺单价可见性</h2>
+      <p className="next-step__text">
+        任务级开关：{production.unitPriceVisible ? '现场人员可见' : '仅管理员可见'}。
+        部门级开关在「基础数据 → 部门」配置，只对同部门任务生效。
+      </p>
+      {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+      <div className="exception-dispose__actions">
+        <Button loading={busy} onClick={() => void toggle()}>
+          {production.unitPriceVisible ? '关闭任务级可见' : '开启任务级可见'}
+        </Button>
+        <button
+          type="button"
+          className="text-btn"
+          onClick={() => {
+            setShowHistory((value) => !value);
+            if (!showHistory) void loadHistory();
+          }}
+        >
+          {showHistory ? '收起变更历史' : '查看变更历史'}
+        </button>
       </div>
+      {showHistory ? (
+        history.length === 0 ? (
+          <p className="next-step__hint">还没有开关变更记录。</p>
+        ) : (
+          <ul className="price-history">
+            {history.map((entry) => (
+              <li key={entry.id} className="price-history__item mono">
+                {formatDateTime(entry.createdAt)} · {entry.actorName ?? '系统'} ·{' '}
+                {formatPriceVisibilityAfter(entry.after)}
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
     </div>
   );
 }

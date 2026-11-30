@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, apiGetPage, apiPost } from '../api/client';
 import type { NotificationCategory, NotificationItem, PageMeta } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
 import { ChevronLeft, ChevronRight } from '../components/Icons';
 import { EmptyState, InlineNotice, LoadingBlock } from '../components/ui';
 import {
@@ -14,14 +15,18 @@ import {
 const PAGE_SIZE = 20;
 
 export function NotificationsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const navigate = useNavigate();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [allCount, setAllCount] = useState<number | null>(null);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [category, setCategory] = useState<NotificationCategory | ''>('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [noticeText, setNoticeText] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -39,6 +44,7 @@ export function NotificationsPage() {
         if (cancelled) return;
         setItems(result.data);
         setMeta(result.meta);
+        if (!unreadOnly) setAllCount(result.meta.total);
       })
       .catch((caught) => {
         if (cancelled) return;
@@ -58,16 +64,27 @@ export function NotificationsPage() {
     try {
       await apiPost(`/notifications/${id}/read`);
       setItems((current) =>
-        current.map((item) =>
-          item.id === id ? { ...item, readAt: new Date().toISOString() } : item,
-        ),
+        unreadOnly
+          ? current.filter((item) => item.id !== id)
+          : current.map((item) =>
+              item.id === id ? { ...item, readAt: new Date().toISOString() } : item,
+            ),
+      );
+      setMeta((current) =>
+        current
+          ? {
+              ...current,
+              unread: Math.max(0, (current.unread ?? 0) - 1),
+              total: unreadOnly ? Math.max(0, current.total - 1) : current.total,
+            }
+          : current,
       );
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : '标记已读失败');
     } finally {
       setBusyId(null);
     }
-  }, []);
+  }, [unreadOnly]);
 
   const openNotification = async (item: NotificationItem) => {
     if (!item.readAt) await markRead(item.id);
@@ -86,13 +103,44 @@ export function NotificationsPage() {
     }
   };
 
+  const triggerDueReminders = async () => {
+    setBusyId('due-reminders');
+    setError(null);
+    setNoticeText(null);
+    try {
+      const result = await apiPost<{ orders: number; created: number }>('/jobs/due-reminders');
+      setNoticeText(
+        result.created > 0
+          ? `已检查 ${result.orders} 笔交期/逾期订单，新增 ${result.created} 条提醒。`
+          : `已检查 ${result.orders} 笔交期/逾期订单，今日提醒均已发送，无需重复生成。`,
+      );
+      setReloadToken((token) => token + 1);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : '补跑交期提醒失败');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="page">
       <header className="page-head">
         <div className="page-head__copy">
           <h1 className="page-title">通知</h1>
         </div>
-        <div className="page-head__action">
+        <div className="page-head__action" style={{ display: 'flex', gap: 8 }}>
+          {isAdmin ? (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void triggerDueReminders()}
+              disabled={busyId === 'due-reminders'}
+            >
+              <span className="btn__label">
+                {busyId === 'due-reminders' ? '检查中…' : '补跑交期提醒'}
+              </span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn btn--secondary"
@@ -115,7 +163,7 @@ export function NotificationsPage() {
             setPage(1);
           }}
         >
-          全部{meta ? ` ${meta.total}` : ''}
+          全部{allCount !== null ? ` ${allCount}` : ''}
         </button>
         <button
           type="button"
@@ -139,6 +187,7 @@ export function NotificationsPage() {
             value={category}
             onChange={(event) => {
               setCategory(event.target.value as NotificationCategory | '');
+              setAllCount(null);
               setPage(1);
             }}
           >
@@ -151,6 +200,8 @@ export function NotificationsPage() {
           </select>
         </label>
       </div>
+
+      {noticeText ? <InlineNotice tone="info">{noticeText}</InlineNotice> : null}
 
       {error ? (
         <InlineNotice tone="error">

@@ -407,7 +407,12 @@ export async function importRoutes(app: FastifyInstance): Promise<void> {
               });
             } else if (entity === 'part') {
               await tx.part.create({
-                data: { code, name: row.name, spec: row.spec ?? '' },
+                data: {
+                  code,
+                  name: row.name,
+                  spec: row.spec ?? '',
+                  inventory: { create: { quantity: 0 } },
+                },
               });
             } else {
               const department = await tx.department.findUnique({

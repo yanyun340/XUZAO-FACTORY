@@ -159,6 +159,17 @@ describe('基础数据修改与停用', () => {
       'supplier.update',
     ]);
   });
+
+  it('新建部门支持直接开启 unitPriceVisible（R08F）', async () => {
+    const created = await admin('POST', '/api/v1/departments', {
+      code: 'DEPT-PRICE-1',
+      name: '单价可见测试车间',
+      category: 'PRODUCTION',
+      unitPriceVisible: true,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.data.unitPriceVisible).toBe(true);
+  });
 });
 
 function account(username: string) {

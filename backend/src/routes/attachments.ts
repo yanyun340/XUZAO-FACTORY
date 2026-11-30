@@ -124,6 +124,49 @@ async function ownerExists(ownerType: OwnerType, ownerId: string): Promise<boole
   }
 }
 
+async function assertOwnerAccess(
+  auth: ReturnType<typeof authContext>,
+  ownerType: OwnerType,
+  ownerId: string,
+  options: { checkExists?: boolean } = {},
+): Promise<void> {
+  const { checkExists = true } = options;
+  const isAdmin = auth.user.role === 'ADMIN';
+
+  // 非管理员先按角色/层级拦截，避免越权探测或访问价格敏感附件（A02/A24）。
+  if (!isAdmin) {
+    if (ownerType === 'order' || ownerType === 'purchase') {
+      throw Errors.forbidden('无权访问该层级的附件');
+    }
+    if (ownerType === 'qc' && auth.user.role !== 'QC') {
+      throw Errors.forbidden('无权访问质检记录附件');
+    }
+    if (ownerType === 'shipment' && auth.user.role !== 'LOGISTICS') {
+      throw Errors.forbidden('无权访问发货记录附件');
+    }
+    if (ownerType === 'production') {
+      if (auth.user.role !== 'PRODUCTION') {
+        throw Errors.forbidden('无权访问生产任务附件');
+      }
+      const production = await prisma.productionOrder.findUnique({
+        where: { id: ownerId },
+        select: { id: true, departmentId: true },
+      });
+      if (!production) {
+        throw Errors.notFound('附件关联的业务对象不存在', 'OWNER_NOT_FOUND');
+      }
+      if (auth.user.departmentId === null || production.departmentId !== auth.user.departmentId) {
+        throw Errors.forbidden('不能访问其他部门生产任务的附件');
+      }
+      return;
+    }
+  }
+
+  if (checkExists && !(await ownerExists(ownerType, ownerId))) {
+    throw Errors.notFound('附件关联的业务对象不存在', 'OWNER_NOT_FOUND');
+  }
+}
+
 async function uploadAttachment(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -131,10 +174,7 @@ async function uploadAttachment(
   ownerId: string,
 ) {
   const auth = authContext(request);
-
-  if (!(await ownerExists(ownerType, ownerId))) {
-    throw Errors.notFound('附件关联的业务对象不存在', 'OWNER_NOT_FOUND');
-  }
+  await assertOwnerAccess(auth, ownerType, ownerId);
 
   const file = await request.file();
   if (!file) {
@@ -218,13 +258,12 @@ async function uploadAttachment(
 }
 
 async function listAttachments(
+  request: FastifyRequest,
   reply: FastifyReply,
   ownerType: OwnerType,
   ownerId: string,
 ) {
-  if (!(await ownerExists(ownerType, ownerId))) {
-    throw Errors.notFound('附件关联的业务对象不存在', 'OWNER_NOT_FOUND');
-  }
+  await assertOwnerAccess(authContext(request), ownerType, ownerId);
 
   const rows = await prisma.attachment.findMany({
     where: { ownerType, ownerId, deletedAt: null },
@@ -269,7 +308,7 @@ export async function attachmentRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/api/v1/orders/:id/attachments', { preHandler: authenticate }, async (request, reply) => {
     const { id } = orderParam.parse(request.params);
-    return listAttachments(reply, 'order', id);
+    return listAttachments(request, reply, 'order', id);
   });
 
   // 通用层级：采购单 / 生产任务 / 质检记录 / 发货记录。
@@ -287,16 +326,26 @@ export async function attachmentRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: authenticate },
     async (request, reply) => {
       const { ownerType, ownerId } = ownerParam.parse(request.params);
-      return listAttachments(reply, ownerType, ownerId);
+      return listAttachments(request, reply, ownerType, ownerId);
     },
   );
 
   app.get('/api/v1/attachments/:id/download', { preHandler: authenticate }, async (request, reply) => {
+    const auth = authContext(request);
     const { id } = attachmentParam.parse(request.params);
 
     const attachment = await prisma.attachment.findUnique({ where: { id } });
     if (!attachment || attachment.deletedAt) {
       throw Errors.notFound('附件不存在', 'ATTACHMENT_NOT_FOUND');
+    }
+
+    const parsedOwnerType = z.enum(ATTACHMENT_OWNER_TYPES).safeParse(attachment.ownerType);
+    if (parsedOwnerType.success) {
+      await assertOwnerAccess(auth, parsedOwnerType.data, attachment.ownerId, {
+        checkExists: false,
+      });
+    } else if (auth.user.role !== 'ADMIN') {
+      throw Errors.forbidden('无权下载该附件');
     }
 
     const root = uploadRoot();

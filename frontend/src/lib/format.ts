@@ -114,6 +114,7 @@ export const EVENT_LABEL: Record<string, string> = {
   SHIPMENT_UNDONE: '撤销发货',
   SHIPMENT_CORRECTED: '修正发货',
   DUE_DATE_REMINDER: '交期提醒',
+  DUE_DATE_OVERDUE: '逾期提醒',
 };
 
 export function eventLabel(type: string): string {

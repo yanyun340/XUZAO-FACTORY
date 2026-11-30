@@ -360,6 +360,31 @@ export function toOrderDetail(
     voidedByName: record.voidedBy?.displayName ?? null,
   });
 
+  const mappedQcRecords = qcRecords.map((record) => {
+    const decision = activeDecision(record);
+    return {
+      id: record.id,
+      round: record.round,
+      parentQcRecordId: record.parentQcRecordId,
+      inspectedQty: record.inspectedQty,
+      qualifiedQty: record.qualifiedQty,
+      unqualifiedQty: record.unqualifiedQty,
+      operatorName: record.operator.displayName,
+      createdAt: record.createdAt.toISOString(),
+      ...voidFields(record),
+      undo: reversible(record),
+      decision: decision
+        ? {
+            decision: decision.decision,
+            releasedQty: decision.releasedQty,
+            scrapQty: decision.scrapQty,
+            decidedByName: record.decision!.decidedBy.displayName,
+            createdAt: record.decision!.createdAt.toISOString(),
+          }
+        : null,
+    };
+  });
+
   return {
     ...summary,
     allowedActions: ['view', ...actions],
@@ -429,6 +454,7 @@ export function toOrderDetail(
       production: production
           ? {
               id: production.id,
+              departmentId: production.departmentId,
               departmentName: production.department.name,
               departmentCategory: production.department.category,
               employeeName: production.employee?.name ?? null,
@@ -458,6 +484,15 @@ export function toOrderDetail(
                     undo: reversible(production.feedbacks.at(-1)!),
                   }
                 : null,
+              // R12F：完整反馈列表（含撤销重录后的历史作废记录），供录入记录面板完整留痕。
+              feedbacks: production.feedbacks.map((fb) => ({
+                id: fb.id,
+                quantity: fb.quantity,
+                operatorName: fb.operator.displayName,
+                createdAt: fb.createdAt.toISOString(),
+                ...voidFields(fb),
+                undo: reversible(fb),
+              })),
             }
           : null,
       qc: qc
@@ -481,33 +516,12 @@ export function toOrderDetail(
                   createdAt: qc.decision!.createdAt.toISOString(),
                 }
               : null,
-            records: qcRecords.map((record) => {
-              const decision = activeDecision(record);
-              return {
-                id: record.id,
-                round: record.round,
-                parentQcRecordId: record.parentQcRecordId,
-                inspectedQty: record.inspectedQty,
-                qualifiedQty: record.qualifiedQty,
-                unqualifiedQty: record.unqualifiedQty,
-                operatorName: record.operator.displayName,
-                createdAt: record.createdAt.toISOString(),
-                ...voidFields(record),
-                undo: reversible(record),
-                decision: decision
-                  ? {
-                      decision: decision.decision,
-                      releasedQty: decision.releasedQty,
-                      scrapQty: decision.scrapQty,
-                      decidedByName: record.decision!.decidedBy.displayName,
-                      createdAt: record.decision!.createdAt.toISOString(),
-                    }
-                  : null,
-              };
-            }),
+            records: mappedQcRecords,
             pendingReinspection,
           }
         : null,
+      // R12F：即使全部质检记录都被撤销（flow.qc 为 null），仍保留作废记录供录入台账灰显。
+      qcRecords: mappedQcRecords,
       packing: {
         dispatched: order.status === 'PACKING' || order.status === 'SHIPPING' || order.status === 'COMPLETED',
         records: order.packingRecords.map((record) => ({

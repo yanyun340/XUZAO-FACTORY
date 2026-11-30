@@ -97,7 +97,6 @@ export function PartSuppliersDialog({
         className="modal__card modal__card--wide"
         onSubmit={(event) => event.preventDefault()}
       >
-        <p className="eyebrow">SUPPLIER SET</p>
         <h2 className="modal__title">配件供应商 · {part.name}</h2>
         
         {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
@@ -143,7 +142,7 @@ export function PartSuppliersDialog({
           </ul>
         )}
 
-        <div className="exception-dispose">
+        <div className="supplier-add">
           <label className="field">
             <span className="field__label">添加供应商</span>
             <select

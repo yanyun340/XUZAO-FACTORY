@@ -270,6 +270,7 @@ export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
           .regex(/^[A-Za-z0-9_-]{2,30}$/, '部门编码只能是 2-30 位字母、数字、下划线或短横线'),
         name: z.string().trim().min(1, '部门名称不能为空').max(100),
         category: z.nativeEnum(DepartmentCategory),
+        unitPriceVisible: z.boolean().optional(),
       })
       .parse(request.body);
 
@@ -281,7 +282,12 @@ export async function baseDataRoutes(app: FastifyInstance): Promise<void> {
         action: 'department.create',
         resourceType: 'department',
         resourceId: created.id,
-        after: { code: created.code, name: created.name, category: created.category },
+        after: {
+          code: created.code,
+          name: created.name,
+          category: created.category,
+          unitPriceVisible: created.unitPriceVisible,
+        },
       });
       return created;
     });

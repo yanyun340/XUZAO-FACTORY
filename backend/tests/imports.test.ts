@@ -206,4 +206,19 @@ describe('Excel 导入（R18F）', () => {
     expect(statuses).toEqual([200, 409]);
     expect(await prisma.customer.count({ where: { code: 'CUS-IMP-CONC-1' } })).toBe(1);
   });
+
+  it('导入配件提交后同步建立配件库存台账，可在库存页查询并调库', async () => {
+    const book = await workbook(['名称', '规格', '编码'], [['导入配件A', 'M8x20', 'PRT-IMP-INV-1']]);
+    const preview = await preflight('part', book);
+    expect(preview.statusCode).toBe(201);
+    const batchId = preview.json().data.batchId as string;
+
+    const committed = await api(app, adminCookie)('POST', '/api/v1/imports/part/commit', { batchId });
+    expect(committed.status).toBe(200);
+
+    const invList = await api(app, adminCookie)('GET', '/api/v1/inventory/parts?keyword=PRT-IMP-INV-1');
+    expect(invList.status).toBe(200);
+    expect(invList.body.data).toHaveLength(1);
+    expect(invList.body.data[0].quantity).toBe(0);
+  });
 });

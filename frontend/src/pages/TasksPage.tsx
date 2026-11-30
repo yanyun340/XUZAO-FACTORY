@@ -61,8 +61,10 @@ export function TasksPage() {
   return (
     <div className="page page--tasks">
       <SectionHeading
-        eyebrow={`${greeting()}，${user?.displayName ?? ''} · ${
-          user ? ROLE_LABEL[user.role] : ''
+        eyebrow={`${greeting()}，${user?.displayName ?? ''}${
+          user && ROLE_LABEL[user.role] !== user.displayName
+            ? ` · ${ROLE_LABEL[user.role]}`
+            : ''
         }${user?.department ? ` · ${user.department.name}` : ''}`}
         title="待办"
         action={
