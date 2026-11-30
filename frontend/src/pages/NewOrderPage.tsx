@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, apiGet, apiPost } from '../api/client';
 import type { CreateOrderInput, Customer, OrderDetail } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { ArrowLeft, ArrowUpRight, CloseIcon, PlusIcon } from '../components/Icons';
+import { ArrowLeft, CloseIcon, PlusIcon } from '../components/Icons';
 import { Button, Field, InlineNotice, SectionHeading } from '../components/ui';
 import { formatMoney, todayDateInput } from '../lib/format';
 import { generateUuid } from '../lib/uuid';
@@ -326,9 +326,8 @@ export function NewOrderPage() {
 
       <form className="form-layout" onSubmit={(event) => void handleSubmit(event)} noValidate>
         <div className="form-layout__main">
-          <section className="bezelt">
-            <div className="form-card">
-              <div className="form-card__head">
+          <section className="form-card">
+            <div className="form-card__head">
                 <span className="form-card__step mono">01</span>
                 <div>
                   <h2>订单信息</h2>
@@ -388,12 +387,10 @@ export function NewOrderPage() {
                   placeholder="例如：客户要求分两批交付，首批 60 件"
                 />
               </Field>
-            </div>
           </section>
 
-          <section className="bezelt">
-            <div className="form-card">
-              <div className="form-card__head">
+          <section className="form-card">
+            <div className="form-card__head">
                 <span className="form-card__step mono">02</span>
                 <div>
                   <h2>产品明细</h2>
@@ -504,14 +501,12 @@ export function NewOrderPage() {
                   {draft.items.length}/{MAX_ITEMS}
                 </span>
               </button>
-            </div>
           </section>
         </div>
 
         <aside className="form-layout__aside">
-          <div className="bezelt">
-            <div className="summary">
-                            <h2 className="summary__title">提交摘要</h2>
+          <div className="summary">
+              <h2 className="summary__title">提交摘要</h2>
 
               <dl className="summary__list">
                 <div>
@@ -539,13 +534,11 @@ export function NewOrderPage() {
                 type="submit"
                 loading={submitting}
                 className="btn--block"
-                trailing={<ArrowUpRight size={16} />}
               >
                 {submitting ? '正在提交' : '提交订单'}
               </Button>
 
               <p className="summary__fineprint">重复点击或网络重试不会重复建单。</p>
-            </div>
           </div>
         </aside>
       </form>

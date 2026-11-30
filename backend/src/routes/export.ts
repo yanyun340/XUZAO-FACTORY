@@ -5,13 +5,16 @@ import { prisma } from '../db.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import { OrderStatus } from '../generated/prisma/enums.ts';
 import { buildWorkbook, sendXlsx, type XlsxColumn } from '../lib/export-workbook.ts';
-import { shanghaiDateKey } from '../lib/time.ts';
+import { isDateOnly, shanghaiDateKey } from '../lib/time.ts';
 import { STATUS_LABELS } from '../domain/orders.ts';
 
 const exportQuery = z.object({
   status: z.nativeEnum(OrderStatus).optional(),
   keyword: z.string().trim().max(100).optional(),
   customerId: z.string().uuid().optional(),
+  ownerId: z.string().uuid().optional(),
+  from: z.string().refine(isDateOnly, '起始日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
+  to: z.string().refine(isDateOnly, '结束日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
 });
 
 const MAX_ROWS = 10_000;
@@ -53,9 +56,20 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const query = exportQuery.parse(request.query);
 
+      const from = query.from ? new Date(`${query.from}T00:00:00+08:00`) : null;
+      const to = query.to ? new Date(`${query.to}T23:59:59.999+08:00`) : null;
       const where = {
         ...(query.status ? { status: query.status } : {}),
         ...(query.customerId ? { customerId: query.customerId } : {}),
+        ...(query.ownerId ? { ownerId: query.ownerId } : {}),
+        ...(from || to
+          ? {
+              createdAt: {
+                ...(from ? { gte: from } : {}),
+                ...(to ? { lte: to } : {}),
+              },
+            }
+          : {}),
         ...(query.keyword
           ? {
               OR: [

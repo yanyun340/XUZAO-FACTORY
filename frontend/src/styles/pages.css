@@ -654,6 +654,8 @@
 /* ---------- 流转台账 ---------- */
 
 .ledger {
+  list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   margin-top: 14px;
@@ -717,7 +719,21 @@
   color: var(--muted);
 }
 
+.profit__item--total {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
 .profit__item--total strong {
+  color: var(--ink);
+}
+
+.profit__item--positive strong {
+  color: #059669;
+}
+
+.profit__item--negative strong {
   color: var(--vermilion);
 }
 

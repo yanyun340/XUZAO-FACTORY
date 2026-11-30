@@ -1,4 +1,5 @@
 import type { SVGProps } from 'react';
+import type { Role } from '../api/types';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -193,4 +194,43 @@ export function TruckIcon(props: IconProps) {
       <circle cx="16.4" cy="17.4" r="1.3" />
     </svg>
   );
+}
+
+/** 侧栏左下角角色徽章图标，与全站 1.5px 线性图标体系保持一致。 */
+export function RoleIcon({ role, ...props }: IconProps & { role: Role }) {
+  switch (role) {
+    case 'ADMIN':
+      return (
+        <svg {...base(props)}>
+          <path d="M12 3.2 19 6v5.4c0 4.5-3 8.1-7 9.4-4-1.3-7-4.9-7-9.4V6z" />
+          <path d="m9.4 11.8 1.8 1.8 3.6-3.8" />
+        </svg>
+      );
+    case 'LOGISTICS':
+      return <TruckIcon {...props} />;
+    case 'PRODUCTION':
+      return (
+        <svg {...base(props)}>
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M12 3.4v2.1M12 18.5v2.1M4.9 7.9l1.8 1.1M17.3 15l1.8 1.1M4.9 16.1l1.8-1.1M17.3 9l1.8-1.1" />
+          <circle cx="12" cy="12" r="6.4" strokeDasharray="3.35 3.35" />
+        </svg>
+      );
+    case 'QC':
+      return (
+        <svg {...base(props)}>
+          <rect x="5" y="4.2" width="14" height="15.6" rx="2.4" />
+          <path d="M9 4.2v1.6h6V4.2" />
+          <path d="m9.2 12.6 2 2 3.8-4.2" />
+        </svg>
+      );
+    case 'PACKING':
+      return (
+        <svg {...base(props)}>
+          <path d="M12 3.2 19.5 7.5v9L12 20.8l-7.5-4.3v-9z" />
+          <path d="M4.5 7.5 12 11.8l7.5-4.3" />
+          <path d="M12 11.8v9" />
+        </svg>
+      );
+  }
 }

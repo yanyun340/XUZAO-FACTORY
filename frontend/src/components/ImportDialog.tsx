@@ -131,7 +131,6 @@ export function ImportDialog({
     >
       <button type="button" className="modal__backdrop" aria-label="关闭" onClick={onClose} />
       <form ref={cardRef} className="modal__card modal__card--wide" onSubmit={(event) => void commit(event)}>
-        <p className="eyebrow">BULK IMPORT</p>
         <h2 className="modal__title">Excel 导入</h2>
         
         <div className="segmented" role="tablist" aria-label="导入对象">

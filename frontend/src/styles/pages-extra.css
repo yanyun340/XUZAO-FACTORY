@@ -94,6 +94,7 @@
   background: var(--surface);
   font-size: 12.5px;
   color: var(--ink-2);
+  text-decoration: none;
   transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
@@ -157,10 +158,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-contact);
   animation: dashRise 200ms var(--ease-out) backwards;
-  transition:
-    background-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out),
-    transform 150ms var(--ease-out);
 }
 
 .kpi:nth-child(2) {
@@ -173,14 +170,6 @@
 
 .kpi:nth-child(4) {
   animation-delay: 90ms;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .kpi:hover {
-    background: var(--surface-2);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-1px);
-  }
 }
 
 .kpi__top {
@@ -401,6 +390,15 @@
 
 .dist-legend__label {
   flex: 1;
+  color: inherit;
+  text-decoration: none;
+  transition: color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dist-legend__label:hover {
+    color: var(--pine);
+  }
 }
 
 .dist-legend__value {
@@ -423,8 +421,13 @@
   }
 }
 
-/* 毛利后面的百分比芯片：数字一长就被挤成两行、第二行靠左；
-   改成 flex 并给芯片 margin-left: auto，换行时也贴在右边 */
+/* 毛利通栏收底：数字与百分比芯片左右基线对齐 */
+.profit--dash .profit__item--total {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
 .profit--dash .profit__item--total dd {
   display: flex;
   flex-wrap: wrap;
@@ -435,6 +438,14 @@
 
 .profit--dash .profit__item--total .profit__margin {
   margin-left: auto;
+}
+
+.profit--dash .profit__item--positive dd {
+  color: #059669;
+}
+
+.profit--dash .profit__item--negative dd {
+  color: var(--vermilion);
 }
 
 .profit--dash dt {
@@ -457,86 +468,6 @@
   font-size: 11px;
   font-weight: 400;
   color: var(--muted);
-}
-
-
-/* ---------- 利润数字滚动 ----------
-   每个数字位是一列 0-9，整列上移到目标位。钱数里的 ¥、千分位、小数点不参与滚动。
-   时长与错峰写成变量：卡上想更快只需覆盖这四行，不用改结构。 */
-
-/* .profit__item span 的 10px 小字规则会命中滚动数字内部的每一个 span，
-   这里把它们拉回 dd 的 20px 与正文色（权重 0,2,1 > 0,1,1）。 */
-.profit--dash .roll-number,
-.profit--dash .roll-number span {
-  font-size: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-}
-
-.profit--dash {
-  --roll-duration: 1100ms;
-  --roll-stagger: 55ms;
-}
-
-.roll-number {
-  display: inline-flex;
-  align-items: baseline;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.roll-number__visual {
-  display: inline-flex;
-  align-items: baseline;
-}
-
-.roll-number__sep {
-  display: inline;
-  font: inherit;
-}
-
-.counter-roll-container {
-  display: inline-flex;
-  overflow: hidden;
-  width: 1ch;
-  height: 1em;
-  line-height: 1;
-  justify-content: center;
-}
-
-.counter-roll-digit {
-  display: inline-flex;
-  animation: counter-roll var(--roll-duration, 1100ms) cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--digit-index, 0) * var(--roll-stagger, 55ms) + var(--roll-delay, 0ms));
-}
-
-@keyframes counter-roll {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(calc(var(--counter-target, 0) * -1em));
-  }
-}
-
-/* 每一列里 0-9 竖排，行高与裁切窗口同高 */
-.counter-roll-column {
-  display: flex;
-  flex-direction: column;
-}
-
-.counter-roll-column span {
-  height: 1em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .counter-roll-digit {
-    animation: none;
-  }
 }
 
 .progress-stat {
@@ -1132,8 +1063,10 @@
   white-space: nowrap;
 }
 
-.attach-item__name:hover .attach-item__title {
-  color: var(--vermilion);
+@media (hover: hover) and (pointer: fine) {
+  .attach-item__name:hover .attach-item__title {
+    color: var(--vermilion);
+  }
 }
 
 .attach-item__meta,
@@ -1162,11 +1095,6 @@
   transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
-.attach-add:hover:not(:disabled) {
-  border-color: var(--vermilion);
-  color: var(--vermilion);
-}
-
 .exception-trigger {
   width: 100%;
   display: inline-flex;
@@ -1182,9 +1110,16 @@
   transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
-.exception-trigger:hover {
-  border-color: var(--vermilion);
-  color: var(--vermilion);
+@media (hover: hover) and (pointer: fine) {
+  .attach-add:hover:not(:disabled) {
+    border-color: var(--vermilion);
+    color: var(--vermilion);
+  }
+
+  .exception-trigger:hover {
+    border-color: var(--vermilion);
+    color: var(--vermilion);
+  }
 }
 
 .exception-item {
@@ -1299,6 +1234,24 @@
   min-width: 200px;
 }
 
+.supplier-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.supplier-add .field {
+  flex: 1 1 200px;
+}
+
+.supplier-add .check-field {
+  min-height: 40px;
+  margin: 0;
+}
+
 .exception-dispose__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1408,6 +1361,21 @@
   background: rgba(17, 24, 39, 0.06);
 }
 
+.badge--plating-pending {
+  color: #b45309;
+  background: rgba(180, 83, 9, 0.1);
+}
+
+.badge--plating-sent {
+  color: var(--pine-2);
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.badge--plating-received {
+  color: #047857;
+  background: rgba(4, 120, 87, 0.1);
+}
+
 /* 账号列表里的待批准数量：不打开弹窗也能看出哪条账号在等人审批 */
 .device-pending-pill {
   display: inline-flex;
@@ -1437,7 +1405,16 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: 0 18px 40px rgba(17, 24, 39, 0.16);
-  animation: device-toast-in 220ms var(--ease-out) both;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 .device-toast__dot {
@@ -1491,19 +1468,16 @@
   transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
-.device-toast__close:hover {
-  background: rgba(17, 24, 39, 0.06);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .device-toast__close:hover {
+    background: rgba(17, 24, 39, 0.06);
+    color: var(--ink);
+  }
 }
 
-@keyframes device-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+@media (prefers-reduced-motion: reduce) {
+  .device-toast {
+    transition-property: opacity;
   }
 }
 
@@ -1526,6 +1500,19 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-2);
+}
+
+.device-code-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.device-code__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .device-code {
@@ -1964,7 +1951,8 @@
 }
 
 .audit-detail--changes {
-  margin-bottom: 14px;
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
 }
 
 .audit-changes {
@@ -2520,17 +2508,8 @@
 
 /* 从待办跳进来时，高亮本次要填的流转面板（静态焦点环，不做扩散动画） */
 .detail-card--focus {
-  animation: focusRing 200ms var(--ease-out) both;
-}
-
-@keyframes focusRing {
-  0% {
-    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
-  }
-
-  100% {
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
-  }
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
 /* 只给屏幕阅读器：视觉隐藏，但保留在无障碍树里 */
@@ -2603,9 +2582,6 @@
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow-tl);
-  transition:
-    transform 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out);
 }
 
 .vtl__item--right .vtl__card {
@@ -2664,8 +2640,6 @@
   border-color: var(--pine);
   background: var(--pine);
   box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
-  /* 当前节点外环呼吸：只标记"正在这里"，不抢卡片 */
-  animation: vtl-ring 2400ms ease-in-out 320ms infinite;
 }
 
 /* 最新一条事件：节点落地、连线自上而下拉开；历史事件不重播 */
@@ -2695,30 +2669,6 @@
   }
   to {
     transform: scaleY(1);
-  }
-}
-
-@keyframes vtl-ring {
-  0%,
-  100% {
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 0 7px rgba(99, 102, 241, 0.08);
-  }
-}
-
-/* 联动：节点放大填主色，卡片同帧上浮；只对精确指针生效 */
-@media (hover: hover) and (pointer: fine) {
-  .vtl__item:hover .vtl__card {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-tl-lift);
-  }
-
-  .vtl__item:hover .vtl__node {
-    transform: scale(1.25);
-    border-color: var(--pine);
-    background: var(--pine);
   }
 }
 
@@ -2894,30 +2844,28 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .record-item {
-    animation: none;
-  }
-}
-
-/* 行列入场带延迟，减少动态时直接终态，不在延迟期把内容藏起来 */
+/* 减少动态效果：去掉位移与缩放，保留加载指示器旋转与柔和淡入 */
 @media (prefers-reduced-motion: reduce) {
   .order-row,
   .attach-list .attach-item,
-  .item-row {
+  .item-row,
+  .record-item,
+  .page,
+  .landing__hero,
+  .landing__stage,
+  .kpi,
+  .dist,
+  .dist-legend__item,
+  .dash-list__row,
+  .vtl__item:last-child,
+  .vtl__item:last-child::before {
     animation: none;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
-    scroll-behavior: auto !important;
+  .modal__card,
+  .modal--leaving .modal__card,
+  .login-modal[open],
+  .login-modal.login-modal--leaving {
+    animation: none;
   }
 }

@@ -235,6 +235,7 @@ export interface PurchaseFlow {
 
 export interface ProductionFlow {
   id: string;
+  departmentId: string;
   departmentName: string;
   departmentCategory: string;
   employeeName: string | null;
@@ -253,6 +254,8 @@ export interface ProductionFlow {
     createdAt: string;
     undo: UndoMeta;
   } & VoidMeta | null;
+  /** R12F：完整反馈列表（含撤销重录后的历史作废记录）。 */
+  feedbacks?: RecordFlow[];
 }
 
 export interface QcDecisionFlow {
@@ -316,6 +319,8 @@ export interface OrderFlow {
   plating: PlatingSummary | null;
   production: ProductionFlow | null;
   qc: QcFlow | null;
+  /** R12F：全部质检记录（含全部撤销后的作废记录），用于录入记录台账灰显。 */
+  qcRecords?: QcRecordFlow[];
   packing: { dispatched: boolean; records: RecordFlow[] };
   shipping: { triggered: boolean; records: RecordFlow[] };
   profit: ProfitFlow | null;

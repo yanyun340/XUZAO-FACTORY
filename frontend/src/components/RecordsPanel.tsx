@@ -91,12 +91,14 @@ function collectRows(order: OrderDetail): RecordRow[] {
     }
   }
 
-  const feedback = order.flow.production?.feedback;
-  if (feedback) {
+  const feedbacks =
+    order.flow.production?.feedbacks ??
+    (order.flow.production?.feedback ? [order.flow.production.feedback] : []);
+  for (const feedback of feedbacks) {
     rows.push(toRow('feedbacks', '生产反馈', `${feedback.quantity} 件`, feedback));
   }
 
-  for (const record of order.flow.qc?.records ?? []) {
+  for (const record of order.flow.qcRecords ?? order.flow.qc?.records ?? []) {
     rows.push(
       toRow(
         'qc-records',

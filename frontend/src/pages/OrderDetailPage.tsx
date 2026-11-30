@@ -46,11 +46,16 @@ function nextStep(order: OrderDetail): { owner: string; text: string } {
         return { owner: '管理员', text: '需电镀：先建电镀单，再交给物流发送' };
       }
       return { owner: '管理员', text: '采购与电镀已就绪，下发生产任务' };
-    case 'IN_PRODUCTION':
-      if (production && !production.feedback) {
+    case 'IN_PRODUCTION': {
+      const hasActiveFeedback =
+        (production?.feedbacks
+          ? production.feedbacks.some((fb) => !fb.voidedAt)
+          : Boolean(production?.feedback && !production.feedback.voidedAt));
+      if (production && !hasActiveFeedback) {
         return { owner: '生产', text: '反馈本工序完成数量' };
       }
       return { owner: '管理员', text: '生产已反馈，下发质检' };
+    }
     case 'PENDING_QC': {
       // R12F：作废记录不算「待决策」，否则会一直提示去做无人可做的决策。
       const openRecord = qc?.records.find((record) => !record.voidedAt && !record.decision);
@@ -63,12 +68,14 @@ function nextStep(order: OrderDetail): { owner: string; text: string } {
     case 'QC_DONE':
       return { owner: '管理员', text: '下发包装，交给包装人员登记' };
     case 'PACKING':
-      if (packing.records.length === 0) return { owner: '包装', text: '按可包装剩余量登记包装' };
+      if (!packing.records.some((record) => !record.voidedAt)) {
+        return { owner: '包装', text: '按可包装剩余量登记包装' };
+      }
       return { owner: '管理员', text: '包装已完成，触发发货' };
     case 'SHIPPING':
       return { owner: '物流', text: '登记发货，足量后订单完成' };
     case 'COMPLETED':
-      return { owner: '—', text: '订单已足量发货完成' };
+      return { owner: '已完成', text: '订单已足量发货完成' };
   }
 }
 
@@ -83,13 +90,18 @@ function nodeState(index: number, total: number): 'current' | 'done' {
 
 function eventDetail(payload: Record<string, unknown> | null): string | null {
   if (!payload) return null;
-  const quantity = payload['quantity'];
+  const parts: string[] = [];
   const releasedQty = payload['releasedQty'];
-  if (typeof releasedQty === 'number') return `放行 ${releasedQty}`;
-  if (typeof quantity === 'number') return `数量 ${quantity}`;
+  const quantity = payload['quantity'];
   const shippedTotal = payload['shippedTotal'];
-  if (typeof shippedTotal === 'number') return `累计发货 ${shippedTotal}`;
-  return null;
+  const voidReason = payload['voidReason'];
+  if (typeof releasedQty === 'number') parts.push(`放行 ${releasedQty}`);
+  else if (typeof quantity === 'number') parts.push(`数量 ${quantity}`);
+  else if (typeof shippedTotal === 'number') parts.push(`累计发货 ${shippedTotal}`);
+  if (typeof voidReason === 'string' && voidReason.trim()) {
+    parts.push(`原因：${voidReason.trim()}`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 export function OrderDetailPage() {
@@ -210,7 +222,7 @@ export function OrderDetailPage() {
 
       <header className="detail-head">
         <div className="detail-head__main">
-          <p className="eyebrow">ORDER / {order.orderNo}</p>
+          <p className="eyebrow">订单号 {order.orderNo}</p>
           <h1 className="page-title detail-head__title">{order.customerName}</h1>
           <div className="detail-head__meta">
             <StatusBadge status={order.status} dueDate={order.dueDate} />
@@ -249,14 +261,13 @@ export function OrderDetailPage() {
 
       <div className="detail-grid">
         <div className="detail-grid__main">
-          <section className="bezelt">
-            <div className="detail-card">
-              <div className="detail-card__head">
-                <h2>产品明细</h2>
-                <span className="detail-card__note mono">
-                  {order.items.length} {order.items.length === 1 ? 'LINE' : 'LINES'}
-                </span>
-              </div>
+          <section className="detail-card">
+            <div className="detail-card__head">
+              <h2>产品明细</h2>
+              <span className="detail-card__note mono">
+                {order.items.length} 项
+              </span>
+            </div>
 
               <DataTable
                 label="产品明细"
@@ -303,7 +314,6 @@ export function OrderDetailPage() {
                   当前角色无权查看订单金额与单价。金额字段在服务端返回前已脱敏。
                 </p>
               ) : null}
-            </div>
           </section>
 
           <FlowLedger order={order} />
@@ -333,58 +343,60 @@ export function OrderDetailPage() {
           {hasAction ? (
             <FlowPanel order={order} onUpdated={setOrder} focusAction={focusAction} />
           ) : (
-            <div className="bezelt">
-              <div className="detail-card detail-card--tight">
-                <h2 className="next-step__owner">{next.owner}</h2>
-                <p className="next-step__text">{next.text}</p>
-              </div>
+            <div className="detail-card detail-card--tight">
+              <h2 className="next-step__owner">{next.owner}</h2>
+              <p className="next-step__text">{next.text}</p>
             </div>
           )}
 
-          <div className="bezelt">
-            <div className="detail-card detail-card--tight">
-              <h2 className="detail-card__small-title">关键信息</h2>
-              <dl className="kv">
-                <div>
-                  <dt>客户</dt>
-                  <dd>{order.customerName}</dd>
-                </div>
-                <div>
-                  <dt>联系人</dt>
-                  <dd>{order.customerContact ?? '当前角色不可见'}</dd>
-                </div>
-                <div>
-                  <dt>交期</dt>
-                  <dd className="mono">{formatDateOnly(order.dueDate)}</dd>
-                </div>
-                <div>
-                  <dt>创建人</dt>
-                  <dd>{order.createdByName}</dd>
-                </div>
-                <div>
-                  <dt>创建时间</dt>
-                  <dd>{formatDateTime(order.createdAt)}</dd>
-                </div>
-                <div>
-                  <dt>订单号</dt>
-                  <dd className="mono">{order.orderNo}</dd>
-                </div>
-              </dl>
-            </div>
+          <div className="detail-card detail-card--tight">
+            <h2 className="detail-card__small-title">关键信息</h2>
+            <dl className="kv">
+              <div>
+                <dt>客户</dt>
+                <dd>{order.customerName}</dd>
+              </div>
+              <div>
+                <dt>联系人</dt>
+                <dd>{order.customerContact ?? '当前角色不可见'}</dd>
+              </div>
+              <div>
+                <dt>交期</dt>
+                <dd className="mono">{formatDateOnly(order.dueDate)}</dd>
+              </div>
+              <div>
+                <dt>创建人</dt>
+                <dd>{order.createdByName}</dd>
+              </div>
+              <div>
+                <dt>创建时间</dt>
+                <dd>{formatDateTime(order.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>订单号</dt>
+                <dd className="mono">{order.orderNo}</dd>
+              </div>
+            </dl>
           </div>
 
           {order.remark ? (
-            <div className="bezelt">
-              <div className="detail-card detail-card--tight">
-                <h2 className="detail-card__small-title">备注</h2>
-                <p className="remark-text">{order.remark}</p>
-              </div>
+            <div className="detail-card detail-card--tight">
+              <h2 className="detail-card__small-title">备注</h2>
+              <p className="remark-text">{order.remark}</p>
             </div>
           ) : null}
 
           <AttachmentScopes order={order} />
 
-          <ReportException orderId={order.id} />
+          <ReportException
+            orderId={order.id}
+            productionOrderId={order.flow.production?.id ?? null}
+            productionLabel={
+              order.flow.production
+                ? `${order.flow.production.departmentName} · ${order.flow.production.processName}`
+                : null
+            }
+          />
 
           <p className="role-note">
             当前以「{user?.displayName ?? ''}」身份查看。金额、联系方式和后续动作均按角色控制。
@@ -398,7 +410,7 @@ export function OrderDetailPage() {
             <h2 className="panel__title" id="order-history-title">订单历程</h2>
           </div>
           <span className="panel__count mono">
-            {order.timeline.length} {order.timeline.length === 1 ? 'EVENT' : 'EVENTS'}
+            {order.timeline.length} 条记录
           </span>
         </div>
 

@@ -318,7 +318,7 @@ function EditDialog({
             <label className="field" key={field.key}>
               <span className="field__label">{field.label}</span>
               <select
-                className="input"
+                className="input input--select"
                 value={String(values[field.key] ?? '')}
                 onChange={(event) => set(field.key, event.target.value)}
                 required={field.required}

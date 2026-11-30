@@ -130,7 +130,7 @@ export function PlatingPanel({
               <span className="attach-item__name">
                 <span className="attach-item__title">
                   {row.partName} × {row.quantity}
-                  <span className={`badge badge--device-${row.status.toLowerCase()}`}>
+                  <span className={`badge badge--plating-${row.status.toLowerCase()}`}>
                     {STATUS_LABEL[row.status]}
                   </span>
                 </span>

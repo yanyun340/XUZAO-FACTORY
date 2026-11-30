@@ -38,6 +38,8 @@ const listQuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
   customerId: z.string().uuid().optional(),
   ownerId: z.string().uuid().optional(),
+  from: z.string().refine(isDateOnly, '起始日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
+  to: z.string().refine(isDateOnly, '结束日期必须是 YYYY-MM-DD 格式的有效日期').optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -55,10 +57,20 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     const auth = authContext(request);
     const query = listQuerySchema.parse(request.query);
 
+    const from = query.from ? new Date(`${query.from}T00:00:00+08:00`) : null;
+    const to = query.to ? new Date(`${query.to}T23:59:59.999+08:00`) : null;
     const where = {
       ...(query.status ? { status: query.status } : {}),
       ...(query.customerId ? { customerId: query.customerId } : {}),
       ...(query.ownerId ? { ownerId: query.ownerId } : {}),
+      ...(from || to
+        ? {
+            createdAt: {
+              ...(from ? { gte: from } : {}),
+              ...(to ? { lte: to } : {}),
+            },
+          }
+        : {}),
       ...(query.keyword
         ? {
             OR: [

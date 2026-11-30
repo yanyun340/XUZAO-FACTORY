@@ -8,6 +8,7 @@ import { DataTable } from '../components/DataTable';
 import { announce } from '../components/LiveAnnouncer';
 import { Pagination } from '../components/Pagination';
 import { Button, EmptyState, InlineNotice, LoadingBlock } from '../components/ui';
+import { useExitClose } from '../hooks/useExitClose';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { formatDateTime, formatNumber } from '../lib/format';
 import { generateUuid } from '../lib/uuid';
@@ -45,18 +46,15 @@ export function InventoryPage() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [adjustError, setAdjustError] = useState<string | null>(null);
-  // R25F：同一次调整意图沿用同一把幂等键，网络失败后重试不会重复扣减。
-  const adjustKeyRef = useRef('');
-  const createKeyRef = useRef('');
+  // R25F/R24：按请求体指纹绑定幂等键，原样重试复用同键、修改参数自动换键避免 409。
+  const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null);
+  const createKeyRef = useRef<{ signature: string; key: string } | null>(null);
 
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newSpec, setNewSpec] = useState('');
   const [newQty, setNewQty] = useState('0');
-
-  const cardRef = useModalFocus(adjusting !== null, () => setAdjusting(null), {
-    canClose: () => !busy,
-  });
+  const [logKind, setLogKind] = useState<'' | 'PART' | 'PRODUCT'>('');
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +63,7 @@ export function InventoryPage() {
 
     const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (keyword) params.set('keyword', keyword);
+    if (tab === 'logs' && logKind) params.set('kind', logKind);
 
     const path =
       tab === 'logs' ? `/inventory/logs?${params.toString()}` : `/inventory/${tab}?${params.toString()}`;
@@ -88,7 +87,7 @@ export function InventoryPage() {
     return () => {
       cancelled = true;
     };
-  }, [tab, page, keyword, reloadToken]);
+  }, [tab, page, keyword, logKind, reloadToken]);
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
@@ -101,7 +100,7 @@ export function InventoryPage() {
     setDelta('');
     setReason('');
     setAdjustError(null);
-    adjustKeyRef.current = generateUuid();
+    adjustKeyRef.current = null;
   };
 
   const submitAdjust = useCallback(
@@ -119,20 +118,30 @@ export function InventoryPage() {
         return;
       }
 
+      const payload = { delta: amount, reason: reason.trim() };
+      const signature = `${adjusting.kind}:${adjusting.id}:${JSON.stringify(payload)}`;
+      if (!adjustKeyRef.current || adjustKeyRef.current.signature !== signature) {
+        adjustKeyRef.current = { signature, key: generateUuid() };
+      }
+
       setBusy(true);
       setAdjustError(null);
       try {
         await apiPost(
           `/inventory/${adjusting.kind === 'part' ? 'parts' : 'products'}/${adjusting.id}/adjust`,
-          { delta: amount, reason: reason.trim() },
-          { 'Idempotency-Key': adjustKeyRef.current },
+          payload,
+          { 'Idempotency-Key': adjustKeyRef.current.key },
         );
-        adjustKeyRef.current = '';
+        adjustKeyRef.current = null;
         setAdjusting(null);
         announce(`库存已调整 ${amount > 0 ? '+' : ''}${amount}`);
         setReloadToken((token) => token + 1);
       } catch (caught) {
-        setAdjustError(caught instanceof ApiError ? caught.message : '库存调整失败，请稍后重试');
+        if (caught instanceof ApiError && caught.code === 'NETWORK_ERROR') {
+          setAdjustError('网络中断，写入结果未知。可直接重试：本次沿用同一幂等键，不会重复扣减。');
+        } else {
+          setAdjustError(caught instanceof ApiError ? caught.message : '库存调整失败，请稍后重试');
+        }
       } finally {
         setBusy(false);
       }
@@ -147,27 +156,35 @@ export function InventoryPage() {
       return;
     }
 
+    const payload = {
+      productName: newName.trim(),
+      spec: newSpec.trim(),
+      quantity: Number(newQty) || 0,
+      reason: '新建商品档案',
+    };
+    const signature = JSON.stringify(payload);
+    if (!createKeyRef.current || createKeyRef.current.signature !== signature) {
+      createKeyRef.current = { signature, key: generateUuid() };
+    }
+
     setBusy(true);
     setError(null);
     try {
-      await apiPost(
-        '/inventory/products',
-        {
-          productName: newName.trim(),
-          spec: newSpec.trim(),
-          quantity: Number(newQty) || 0,
-          reason: '新建商品档案',
-        },
-        { 'Idempotency-Key': createKeyRef.current },
-      );
-      createKeyRef.current = '';
+      await apiPost('/inventory/products', payload, {
+        'Idempotency-Key': createKeyRef.current.key,
+      });
+      createKeyRef.current = null;
       setCreating(false);
       setNewName('');
       setNewSpec('');
       setNewQty('0');
       setReloadToken((token) => token + 1);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : '新建商品失败');
+      if (caught instanceof ApiError && caught.code === 'NETWORK_ERROR') {
+        setError('网络中断，写入结果未知。可直接重试：本次沿用同一幂等键，不会重复创建。');
+      } else {
+        setError(caught instanceof ApiError ? caught.message : '新建商品失败');
+      }
     } finally {
       setBusy(false);
     }
@@ -192,7 +209,7 @@ export function InventoryPage() {
             <Button
               onClick={() => {
                 setCreating((value) => {
-                  if (!value) createKeyRef.current = generateUuid();
+                  if (!value) createKeyRef.current = null;
                   return !value;
                 });
               }}
@@ -226,18 +243,35 @@ export function InventoryPage() {
       </div>
 
       <div className="filter-bar">
-        <form className="search" onSubmit={submitSearch} role="search">
-          <SearchIcon size={17} />
-          <input
-            className="search__input"
-            type="search"
-            value={queryInput}
-            onChange={(event) => setQueryInput(event.target.value)}
-            placeholder={tab === 'logs' ? '流水不支持搜索' : '搜索编码、名称或规格'}
-            aria-label="搜索库存"
-            disabled={tab === 'logs'}
-          />
-        </form>
+        {tab === 'logs' ? (
+          <label className="select-wrap">
+            <span className="select-wrap__label">类型</span>
+            <select
+              className="select"
+              value={logKind}
+              onChange={(event) => {
+                setLogKind(event.target.value as '' | 'PART' | 'PRODUCT');
+                setPage(1);
+              }}
+            >
+              <option value="">全部流水</option>
+              <option value="PART">配件库存</option>
+              <option value="PRODUCT">商品库存</option>
+            </select>
+          </label>
+        ) : (
+          <form className="search" onSubmit={submitSearch} role="search">
+            <SearchIcon size={17} />
+            <input
+              className="search__input"
+              type="search"
+              value={queryInput}
+              onChange={(event) => setQueryInput(event.target.value)}
+              placeholder="搜索编码、名称或规格"
+              aria-label="搜索库存"
+            />
+          </form>
+        )}
         {meta ? <span className="panel__count">共 {formatNumber(meta.total)} 条</span> : null}
       </div>
 
@@ -477,65 +511,102 @@ export function InventoryPage() {
       </section>
 
       {/* portal 到 body：.page 的入场 transform 会改变 fixed 的包含块，导致弹窗偏位 */}
-      {adjusting
-        ? createPortal(
-            <div className="modal" role="dialog" aria-modal="true" aria-label="库存调整">
-          <button
-            type="button"
-            className="modal__backdrop"
-            aria-label="关闭"
-            onClick={() => setAdjusting(null)}
-          />
-          <form ref={cardRef} className="modal__card" onSubmit={(event) => void submitAdjust(event)}>
-            <h2 className="modal__title">调整库存</h2>
-            <p className="modal__sub">{adjusting.label}</p>
-            <p className="modal__current mono">
-              当前数量 <strong>{formatNumber(adjusting.current)}</strong>
-            </p>
-
-            <label className="field">
-              <span className="field__label">调整数量</span>
-              <input
-                className="input"
-                type="number"
-                step={1}
-                value={delta}
-                onChange={(event) => setDelta(event.target.value)}
-                placeholder="正数入库，负数出库"
-                data-autofocus
-              />
-            </label>
-
-            <label className="field">
-              <span className="field__label">调整原因</span>
-              <input
-                className="input"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                maxLength={200}
-                placeholder="例如：月度盘点差异 / 供应商补货"
-              />
-            </label>
-
-            {adjustError ? (
-              <p className="field__error" role="alert">
-                {adjustError}
-              </p>
-            ) : null}
-
-            <div className="modal__actions">
-              <Button type="submit" loading={busy}>
-                确认调整
-              </Button>
-              <button type="button" className="text-btn" onClick={() => setAdjusting(null)}>
-                取消
-              </button>
-            </div>
-          </form>
-            </div>,
-            document.body,
-          )
-        : null}
+      {adjusting ? (
+        <AdjustStockDialog
+          adjusting={adjusting}
+          delta={delta}
+          reason={reason}
+          busy={busy}
+          error={adjustError}
+          onDeltaChange={setDelta}
+          onReasonChange={setReason}
+          onSubmit={(event) => void submitAdjust(event)}
+          onClose={() => setAdjusting(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function AdjustStockDialog({
+  adjusting,
+  delta,
+  reason,
+  busy,
+  error,
+  onDeltaChange,
+  onReasonChange,
+  onSubmit,
+  onClose,
+}: {
+  adjusting: AdjustState;
+  delta: string;
+  reason: string;
+  busy: boolean;
+  error: string | null;
+  onDeltaChange: (value: string) => void;
+  onReasonChange: (value: string) => void;
+  onSubmit: (event: FormEvent) => void;
+  onClose: () => void;
+}) {
+  const { leaving, requestClose } = useExitClose(onClose);
+  const cardRef = useModalFocus(true, requestClose, { canClose: () => !busy });
+
+  return createPortal(
+    <div
+      className={`modal${leaving ? ' modal--leaving' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="库存调整"
+    >
+      <button type="button" className="modal__backdrop" aria-label="关闭" onClick={requestClose} />
+      <form ref={cardRef} className="modal__card" onSubmit={onSubmit}>
+        <h2 className="modal__title">调整库存</h2>
+        <p className="modal__sub">{adjusting.label}</p>
+        <p className="modal__current mono">
+          当前数量 <strong>{formatNumber(adjusting.current)}</strong>
+        </p>
+
+        <label className="field">
+          <span className="field__label">调整数量</span>
+          <input
+            className="input"
+            type="number"
+            step={1}
+            value={delta}
+            onChange={(event) => onDeltaChange(event.target.value)}
+            placeholder="正数入库，负数出库"
+            data-autofocus
+          />
+        </label>
+
+        <label className="field">
+          <span className="field__label">调整原因</span>
+          <input
+            className="input"
+            value={reason}
+            onChange={(event) => onReasonChange(event.target.value)}
+            maxLength={200}
+            placeholder="例如：月度盘点差异 / 供应商补货"
+          />
+        </label>
+
+        {error ? (
+          <p className="field__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="modal__actions">
+          <Button type="submit" loading={busy}>
+            确认调整
+          </Button>
+          <button type="button" className="text-btn" onClick={requestClose}>
+            取消
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }

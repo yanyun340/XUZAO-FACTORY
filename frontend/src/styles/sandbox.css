@@ -19,8 +19,8 @@
   display: grid;
   place-items: center;
   width: min(760px, 100%);
-  /* 始终居中；负边距把立方体下半截压进卡片，靠白底相接消除割裂 */
-  margin-bottom: -46px;
+  /* 轻微压入卡片上沿留白区，不碰到底部节点编号与圆点 */
+  margin-bottom: -8px;
   pointer-events: none;
 }
 
@@ -47,6 +47,7 @@
   /* 面本身不透明且背面剔除，短促淡入只会透出页面底色，不会露出内部 */
   opacity: 0;
   animation: sandboxSolidIn 200ms var(--ease-out) 620ms both;
+  transition: transform 260ms var(--ease-out);
 }
 
 @keyframes sandboxSolidIn {
@@ -115,54 +116,58 @@
   justify-content: center;
   padding: 0;
   overflow: hidden;
-  /* 阳极氧化细边：idle 压暗，active 提亮 */
-  border: 1px solid rgba(79, 70, 229, 0.22);
-  border-radius: 10px;
+  /* 精密微倒角边线：结构冷灰，取消浓重紫框感 */
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 3px;
   /* 不透明底色，保证任何阶段都不会看到内部面；
      陶瓷渐变叠在 ::before 上，入场时从素坯过渡到成品 */
-  background: #e9f1fd;
+  background: #dde7f7;
   color: var(--k-ink-2, #374151);
   font: inherit;
   cursor: pointer;
   backface-visibility: hidden;
-  /* 倒角：内圈 1px 白线 + 上缘高光 + 下缘暗线 */
+  /* 精密 CNC 倒角：内圈高光 + 顶棱镜面反射 + 底棱环境遮蔽 */
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(30, 42, 90, 0.09),
-    /* 面底部一点环境遮蔽，让方块落在光里而不是浮着 */
-    inset 0 -22px 28px -24px rgba(30, 42, 90, 0.16);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 0 rgba(30, 42, 90, 0.14),
+    inset 0 -24px 30px -24px rgba(30, 42, 90, 0.2);
   transition:
     border-color 300ms var(--ease-out),
     color 300ms var(--ease-out),
     box-shadow 300ms var(--ease-out);
 }
 
-/* 固定的左上光源：每个面按朝向拿一档明度，旋转后明暗随角度变化 */
-.sandbox__face--front,
+/* 左上主光源：拉开顶面 / 正面 / 侧面的明暗体积差 */
 .sandbox__face--top {
   --face-hi: #ffffff;
-  --face-mid: #f9fcff;
-  --face-lo: #edf4ff;
+  --face-mid: #f5f8ff;
+  --face-lo: #eaf0fc;
+}
+
+.sandbox__face--front {
+  --face-hi: #f6f9ff;
+  --face-mid: #e8effc;
+  --face-lo: #d8e4f8;
 }
 
 .sandbox__face--right {
-  --face-hi: #fbfdff;
-  --face-mid: #eef4fd;
-  --face-lo: #dfe9f8;
+  --face-hi: #eef3fc;
+  --face-mid: #dce6f6;
+  --face-lo: #c7d6ee;
 }
 
 .sandbox__face--back,
 .sandbox__face--left {
-  --face-hi: #f9fbff;
-  --face-mid: #edf3fd;
-  --face-lo: #dbe6f6;
+  --face-hi: #e6edf9;
+  --face-mid: #d3dff2;
+  --face-lo: #bdcde8;
 }
 
 .sandbox__face--bottom {
-  --face-hi: #f4f8ff;
-  --face-mid: #e8effb;
-  --face-lo: #d7e2f2;
+  --face-hi: #dfe8f7;
+  --face-mid: #cbd8ee;
+  --face-lo: #b4c6e4;
 }
 
 /* 陶瓷颗粒：静态噪点，压在底部，不参与任何动画 */
@@ -262,7 +267,7 @@
 .landing__demo::before {
   content: "";
   position: absolute;
-  top: 2px;
+  top: -2px;
   left: 50%;
   z-index: -1;
   /* 要宽于立方体的投影轮廓（约 1.45×边长），否则阴影整个被方块盖住 */
@@ -278,6 +283,7 @@
   /* 阴影跟着填色一起落地，否则线框阶段会先出现一团灰 */
   opacity: 0;
   animation: sandboxShadowIn 300ms var(--ease-out) 600ms both;
+  transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out);
   pointer-events: none;
 }
 
@@ -327,18 +333,23 @@
   transform: rotateX(-90deg) translateZ(var(--half));
 }
 
-/* 未选中：只压文字，不整体降透明度——否则线框和明暗一起消失 */
+/* 未选中：呈柔和激光雕刻压印冷灰，突出当前面 */
 .sandbox__face[data-state='idle'] {
-  color: #5b6b8c;
+  color: rgba(71, 85, 105, 0.72);
 }
 
 .sandbox__face[data-state='active'] {
-  border-color: rgba(79, 70, 229, 0.75);
-  color: var(--ink);
+  border-color: rgba(99, 102, 241, 0.36);
+  color: var(--pine, #4f46e5);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
-    inset 0 1px 0 #fff,
-    0 0 0 1px rgba(79, 70, 229, 0.18);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+    inset 0 1.5px 0 #ffffff,
+    inset 0 14px 24px -16px rgba(99, 102, 241, 0.16),
+    inset 0 -1.5px 0 rgba(30, 42, 90, 0.12);
+}
+
+.sandbox__face[data-state='active'] .sandbox__face-index {
+  color: rgba(79, 70, 229, 0.65);
 }
 
 .sandbox__face[data-state='active'] .sandbox__face-label {
@@ -364,7 +375,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .sandbox__face:hover {
-    border-color: rgba(79, 70, 229, 0.45);
+    border-color: rgba(99, 102, 241, 0.42);
+  }
+
+  .sandbox--entered .sandbox__plot:has(.sandbox__cube:hover) {
+    transform: translate(-50%, calc(-50% - 4px));
+  }
+
+  .landing__stage:has(.sandbox__cube:hover) .landing__demo::before {
+    transform: translateX(-50%) scale(0.92);
+    opacity: 0.76;
   }
 }
 

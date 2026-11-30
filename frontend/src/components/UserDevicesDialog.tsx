@@ -93,7 +93,14 @@ export function UserDevicesDialog({
   const remove = (device: DeviceItem) => {
     if (!window.confirm(`删除设备 ${device.deviceCode}？该设备上的登录会立即失效。`)) return;
     void act(
-      () => apiDelete(`/users/${user.id}/devices/${device.id}`),
+      async () => {
+        const result = await apiDelete<{ bindingDisabled?: boolean }>(
+          `/users/${user.id}/devices/${device.id}`,
+        );
+        if (result?.bindingDisabled) {
+          setBinding('OFF');
+        }
+      },
       `已删除设备 ${device.deviceCode}`,
     );
   };
@@ -113,7 +120,6 @@ export function UserDevicesDialog({
         className="modal__card modal__card--wide"
         onSubmit={(event) => event.preventDefault()}
       >
-        <p className="eyebrow">CONTROLLED DEVICE</p>
         <h2 className="modal__title">受控设备 · {user.displayName}</h2>
         <p className="modal__sub">
           开启后，该账号只能从已授权设备登录；新设备需要管理员批准。设备标识存在浏览器里，属于弱绑定。

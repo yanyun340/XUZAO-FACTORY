@@ -122,7 +122,7 @@ export function Field({
     <div className={`field ${className}`.trim()}>
       <label className="field__label" htmlFor={htmlFor}>
         {label}
-        {required ? <span className="field__required">必填</span> : null}
+        {required ? <span className="field__required" aria-hidden>*</span> : null}
       </label>
       {children}
       {error ? (

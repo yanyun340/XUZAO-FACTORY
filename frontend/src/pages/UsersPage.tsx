@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { PlusIcon } from '../components/Icons';
 import { UserDevicesDialog } from '../components/UserDevicesDialog';
 import { Button, EmptyState, InlineNotice, LoadingBlock } from '../components/ui';
+import { useExitClose } from '../hooks/useExitClose';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { ROLE_LABEL } from '../lib/format';
 
@@ -39,10 +40,6 @@ export function UsersPage() {
   const [role, setRole] = useState<Role>('ADMIN');
   const [departmentId, setDepartmentId] = useState('');
   const [active, setActive] = useState(true);
-
-  const cardRef = useModalFocus(modal !== null, () => setModal(null), {
-    canClose: () => !busy,
-  });
 
   const loadUsers = useCallback(async (mode: 'initial' | 'silent') => {
     try {
@@ -317,164 +314,228 @@ export function UsersPage() {
         建号时间最早的一批来自演示种子数据；账号信息只在本机数据库，不包含任何真实员工资料。
       </p>
 
-      {modal
-        ? createPortal(
-            <div className="modal" role="dialog" aria-modal="true" aria-label="账号">
-              <button
-                type="button"
-                className="modal__backdrop"
-                aria-label="关闭"
-                onClick={() => setModal(null)}
-              />
-              <form ref={cardRef} className="modal__card" onSubmit={(event) => void submit(event)}>
-                <p className="eyebrow">
-                  {modal.mode === 'create' ? 'NEW ACCOUNT' : modal.mode === 'edit' ? 'EDIT ACCOUNT' : 'RESET PASSWORD'}
-                </p>
-                <h2 className="modal__title">
-                  {modal.mode === 'create'
-                    ? '新建账号'
-                    : modal.mode === 'edit'
-                      ? modal.user.displayName
-                      : `重置 ${modal.user.displayName} 的密码`}
-                </h2>
-                <p className="modal__sub">
-                  {modal.mode === 'password'
-                    ? '重置后旧密码立即失效，该账号的所有登录会话也会被吊销。'
-                    : '角色决定能看到什么、能提交什么，服务端会再次校验。'}
-                </p>
-
-                {modal.mode === 'create' ? (
-                  <>
-                    <label className="field">
-                      <span className="field__label">用户名</span>
-                      <input
-                        className="input"
-                        value={username}
-                        onChange={(event) => setUsername(event.target.value)}
-                        maxLength={30}
-                        placeholder="字母、数字、下划线"
-                        data-autofocus
-                        required
-                      />
-                    </label>
-                    <label className="field">
-                      <span className="field__label">显示名称</span>
-                      <input
-                        className="input"
-                        value={displayName}
-                        onChange={(event) => setDisplayName(event.target.value)}
-                        maxLength={50}
-                        required
-                      />
-                    </label>
-                  </>
-                ) : null}
-
-                {modal.mode === 'edit' ? (
-                  <label className="field">
-                    <span className="field__label">显示名称</span>
-                    <input
-                      className="input"
-                      value={displayName}
-                      onChange={(event) => setDisplayName(event.target.value)}
-                      maxLength={50}
-                      required
-                    />
-                  </label>
-                ) : null}
-
-                {modal.mode !== 'password' ? (
-                  <>
-                    <label className="field">
-                      <span className="field__label">角色</span>
-                      <select
-                        className="input"
-                        value={role}
-                        onChange={(event) => setRole(event.target.value as Role)}
-                      >
-                        {ROLES.map((value) => (
-                          <option key={value} value={value}>
-                            {ROLE_LABEL[value]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="field">
-                      <span className="field__label">部门</span>
-                      <select
-                        className="input"
-                        value={departmentId}
-                        onChange={(event) => setDepartmentId(event.target.value)}
-                      >
-                        <option value="">不归属部门</option>
-                        {departments.map((department) => (
-                          <option key={department.id} value={department.id}>
-                            {department.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                ) : null}
-
-                {modal.mode === 'create' || modal.mode === 'password' ? (
-                  <label className="field">
-                    <span className="field__label">密码</span>
-                    <input
-                      className="input"
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      minLength={8}
-                      maxLength={200}
-                      placeholder="至少 8 位"
-                      autoComplete="new-password"
-                      required
-                    />
-                  </label>
-                ) : null}
-
-                {modal.mode === 'edit' ? (
-                  <label className="check-field">
-                    <input
-                      type="checkbox"
-                      checked={active}
-                      onChange={(event) => setActive(event.target.checked)}
-                      disabled={modal.user.id === currentUser?.id}
-                    />
-                    <span>账号启用（取消勾选会立即使其会话失效）</span>
-                  </label>
-                ) : null}
-
-                {formError ? (
-                  <p className="field__error" role="alert">
-                    {formError}
-                  </p>
-                ) : null}
-
-                <div className="modal__actions">
-                  <Button type="submit" loading={busy}>
-                    {modal.mode === 'create' ? '创建' : modal.mode === 'edit' ? '保存' : '重置密码'}
-                  </Button>
-                  <button type="button" className="text-btn" onClick={() => setModal(null)}>
-                    取消
-                  </button>
-                </div>
-              </form>
-            </div>,
-            document.body,
-          )
-        : null}
+      {modal ? (
+        <UserFormDialog
+          modal={modal}
+          currentUserId={currentUser?.id}
+          departments={departments}
+          username={username}
+          displayName={displayName}
+          role={role}
+          departmentId={departmentId}
+          password={password}
+          active={active}
+          busy={busy}
+          formError={formError}
+          onUsernameChange={setUsername}
+          onDisplayNameChange={setDisplayName}
+          onRoleChange={setRole}
+          onDepartmentChange={setDepartmentId}
+          onPasswordChange={setPassword}
+          onActiveChange={setActive}
+          onSubmit={(event) => void submit(event)}
+          onClose={() => setModal(null)}
+        />
+      ) : null}
 
       {devicesFor ? (
         <UserDevicesDialog
-          key={`${devicesFor.id}:${devicesFor.deviceBindingMode}`}
-          user={devicesFor}
+          key={devicesFor.id}
+          user={users.find((item) => item.id === devicesFor.id) ?? devicesFor}
           onClose={() => setDevicesFor(null)}
           onChanged={reload}
         />
       ) : null}
     </div>
+  );
+}
+
+function UserFormDialog({
+  modal,
+  currentUserId,
+  departments,
+  username,
+  displayName,
+  role,
+  departmentId,
+  password,
+  active,
+  busy,
+  formError,
+  onUsernameChange,
+  onDisplayNameChange,
+  onRoleChange,
+  onDepartmentChange,
+  onPasswordChange,
+  onActiveChange,
+  onSubmit,
+  onClose,
+}: {
+  modal: Exclude<ModalState, null>;
+  currentUserId?: string;
+  departments: Department[];
+  username: string;
+  displayName: string;
+  role: Role;
+  departmentId: string;
+  password: string;
+  active: boolean;
+  busy: boolean;
+  formError: string | null;
+  onUsernameChange: (value: string) => void;
+  onDisplayNameChange: (value: string) => void;
+  onRoleChange: (value: Role) => void;
+  onDepartmentChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onActiveChange: (value: boolean) => void;
+  onSubmit: (event: FormEvent) => void;
+  onClose: () => void;
+}) {
+  const { leaving, requestClose } = useExitClose(onClose);
+  const cardRef = useModalFocus(true, requestClose, { canClose: () => !busy });
+
+  return createPortal(
+    <div
+      className={`modal${leaving ? ' modal--leaving' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="账号"
+    >
+      <button type="button" className="modal__backdrop" aria-label="关闭" onClick={requestClose} />
+      <form ref={cardRef} className="modal__card" onSubmit={onSubmit}>
+        <h2 className="modal__title">
+          {modal.mode === 'create'
+            ? '新建账号'
+            : modal.mode === 'edit'
+              ? modal.user.displayName
+              : `重置 ${modal.user.displayName} 的密码`}
+        </h2>
+        <p className="modal__sub">
+          {modal.mode === 'password'
+            ? '重置后旧密码立即失效，该账号的所有登录会话也会被吊销。'
+            : '角色决定能看到什么、能提交什么，服务端会再次校验。'}
+        </p>
+
+        {modal.mode === 'create' ? (
+          <>
+            <label className="field">
+              <span className="field__label">用户名</span>
+              <input
+                className="input"
+                value={username}
+                onChange={(event) => onUsernameChange(event.target.value)}
+                maxLength={30}
+                placeholder="字母、数字、下划线"
+                data-autofocus
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="field__label">显示名称</span>
+              <input
+                className="input"
+                value={displayName}
+                onChange={(event) => onDisplayNameChange(event.target.value)}
+                maxLength={50}
+                required
+              />
+            </label>
+          </>
+        ) : null}
+
+        {modal.mode === 'edit' ? (
+          <label className="field">
+            <span className="field__label">显示名称</span>
+            <input
+              className="input"
+              value={displayName}
+              onChange={(event) => onDisplayNameChange(event.target.value)}
+              maxLength={50}
+              required
+            />
+          </label>
+        ) : null}
+
+        {modal.mode !== 'password' ? (
+          <>
+            <label className="field">
+              <span className="field__label">角色</span>
+              <select
+                className="input input--select"
+                value={role}
+                onChange={(event) => onRoleChange(event.target.value as Role)}
+              >
+                {ROLES.map((value) => (
+                  <option key={value} value={value}>
+                    {ROLE_LABEL[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span className="field__label">部门</span>
+              <select
+                className="input input--select"
+                value={departmentId}
+                onChange={(event) => onDepartmentChange(event.target.value)}
+              >
+                <option value="">不归属部门</option>
+                {departments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
+
+        {modal.mode === 'create' || modal.mode === 'password' ? (
+          <label className="field">
+            <span className="field__label">密码</span>
+            <input
+              className="input"
+              type="password"
+              value={password}
+              onChange={(event) => onPasswordChange(event.target.value)}
+              minLength={8}
+              maxLength={200}
+              placeholder="至少 8 位"
+              autoComplete="new-password"
+              required
+            />
+          </label>
+        ) : null}
+
+        {modal.mode === 'edit' ? (
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={active}
+              onChange={(event) => onActiveChange(event.target.checked)}
+              disabled={modal.user.id === currentUserId}
+            />
+            <span>账号启用（取消勾选会立即使其会话失效）</span>
+          </label>
+        ) : null}
+
+        {formError ? (
+          <p className="field__error" role="alert">
+            {formError}
+          </p>
+        ) : null}
+
+        <div className="modal__actions">
+          <Button type="submit" loading={busy}>
+            {modal.mode === 'create' ? '创建' : modal.mode === 'edit' ? '保存' : '重置密码'}
+          </Button>
+          <button type="button" className="text-btn" onClick={requestClose}>
+            取消
+          </button>
+        </div>
+      </form>
+    </div>,
+    document.body,
   );
 }

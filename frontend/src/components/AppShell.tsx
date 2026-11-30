@@ -6,12 +6,11 @@ import { useAuth } from '../auth/AuthContext';
 import { ROLE_LABEL } from '../lib/format';
 import { BrandMark } from './BrandMark';
 import { ToastHost } from './Toast';
-import { LogOutIcon } from './Icons';
+import { LogOutIcon, RoleIcon } from './Icons';
 import { announce } from './LiveAnnouncer';
 
 interface NavItem {
   to: string;
-  index: string;
   label: string;
   adminOnly?: boolean;
   badgeKey?: 'notifications' | 'deviceApprovals';
@@ -21,21 +20,17 @@ interface NavItem {
 const SUMMARY_POLL_MS = 15_000;
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/tasks', index: '01', label: '待办' },
-  { to: '/', index: '02', label: '工厂看板' },
-  { to: '/orders', index: '03', label: '订单总览' },
-  { to: '/orders/new', index: '04', label: '新建订单', adminOnly: true },
-  { to: '/inventory', index: '05', label: '库存' },
-  { to: '/base-data', index: '06', label: '基础数据' },
-  { to: '/exceptions', index: '07', label: '异常', adminOnly: true },
-  { to: '/notifications', index: '08', label: '通知', badgeKey: 'notifications' },
-  { to: '/audit', index: '09', label: '审计日志', adminOnly: true },
-  { to: '/users', index: '10', label: '账号', adminOnly: true, badgeKey: 'deviceApprovals' },
+  { to: '/tasks', label: '待办' },
+  { to: '/', label: '工厂看板' },
+  { to: '/orders', label: '订单总览' },
+  { to: '/orders/new', label: '新建订单', adminOnly: true },
+  { to: '/inventory', label: '库存' },
+  { to: '/base-data', label: '基础数据' },
+  { to: '/exceptions', label: '异常', adminOnly: true },
+  { to: '/notifications', label: '通知', badgeKey: 'notifications' },
+  { to: '/audit', label: '审计日志', adminOnly: true },
+  { to: '/users', label: '账号', adminOnly: true, badgeKey: 'deviceApprovals' },
 ];
-
-function initials(name: string): string {
-  return name.slice(0, 1);
-}
 
 function isActivePath(to: string, pathname: string): boolean {
   if (to === '/orders') {
@@ -144,7 +139,6 @@ export function AppShell() {
                     className={`rail__link${active ? ' rail__link--active' : ''}`}
                     aria-current={active ? 'page' : undefined}
                   >
-                    <span className="rail__index">{item.index}</span>
                     <span>{item.label}</span>
                     {item.badgeKey === 'notifications' && unread > 0 ? (
                       <span className="rail__badge mono" aria-label={`${unread} 条未读`}>
@@ -167,15 +161,22 @@ export function AppShell() {
 
           <div className="rail__foot">
             <div className="rail__user">
-              <span className="rail__avatar" aria-hidden>
-                {initials(user.displayName)}
+              <span
+                className={`rail__avatar rail__avatar--${user.role.toLowerCase()}`}
+                aria-hidden
+              >
+                <RoleIcon role={user.role} size={18} />
               </span>
               <span className="rail__identity">
                 <strong>{user.displayName}</strong>
-                <small>
-                  {ROLE_LABEL[user.role]}
-                  {user.department ? ` · ${user.department.name}` : ''}
-                </small>
+                {user.displayName === ROLE_LABEL[user.role] && !user.department ? (
+                  <small className="mono">@{user.username}</small>
+                ) : (
+                  <small>
+                    {ROLE_LABEL[user.role]}
+                    {user.department ? ` · ${user.department.name}` : ''}
+                  </small>
+                )}
               </span>
               <button
                 type="button"

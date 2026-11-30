@@ -9,10 +9,19 @@ import { AlertIcon } from './Icons';
 import { announce } from './LiveAnnouncer';
 import { Button } from './ui';
 
-/** 平板端也能用：任何已登录角色都可以对当前订单上报现场异常。 */
-export function ReportException({ orderId }: { orderId: string }) {
+/** 平板端也能用：任何已登录角色都可以对当前订单（或生产任务）上报现场异常。 */
+export function ReportException({
+  orderId,
+  productionOrderId = null,
+  productionLabel = null,
+}: {
+  orderId: string;
+  productionOrderId?: string | null;
+  productionLabel?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<ExceptionCategory>('OTHER');
+  const [linkProduction, setLinkProduction] = useState(Boolean(productionOrderId));
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +42,7 @@ export function ReportException({ orderId }: { orderId: string }) {
     try {
       await apiPost('/exceptions', {
         orderId,
+        ...(productionOrderId && linkProduction ? { productionOrderId } : {}),
         category,
         description: description.trim(),
       });
@@ -54,6 +64,7 @@ export function ReportException({ orderId }: { orderId: string }) {
         className="exception-trigger"
         onClick={() => {
           setDone(false);
+          setLinkProduction(Boolean(productionOrderId));
           setOpen(true);
         }}
       >
@@ -79,7 +90,6 @@ export function ReportException({ orderId }: { orderId: string }) {
             onClick={requestClose}
           />
           <form ref={cardRef} className="modal__card" onSubmit={(event) => void submit(event)}>
-            <p className="eyebrow">INCIDENT REPORT</p>
             <h2 className="modal__title">上报异常</h2>
             
             <label className="field">
@@ -96,6 +106,20 @@ export function ReportException({ orderId }: { orderId: string }) {
                 ))}
               </select>
             </label>
+
+            {productionOrderId ? (
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={linkProduction}
+                  onChange={(event) => setLinkProduction(event.target.checked)}
+                />
+                <span>
+                  关联当前生产任务{productionLabel ? `（${productionLabel}）` : ''}
+                  ，便于管理员下发品控复核
+                </span>
+              </label>
+            ) : null}
 
             <label className="field">
               <span className="field__label">异常描述</span>
@@ -120,7 +144,7 @@ export function ReportException({ orderId }: { orderId: string }) {
               <Button type="submit" loading={busy}>
                 提交上报
               </Button>
-              <button type="button" className="text-btn" onClick={() => setOpen(false)}>
+              <button type="button" className="text-btn" onClick={requestClose}>
                 取消
               </button>
             </div>

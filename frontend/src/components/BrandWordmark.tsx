@@ -33,7 +33,9 @@ export function BrandWordmark() {
         </g>
       </svg>
 
-      <span className="wordmark__pen" aria-hidden />
+      <span className="wordmark__pen-track" aria-hidden>
+        <span className="wordmark__pen" />
+      </span>
     </div>
   );
 }

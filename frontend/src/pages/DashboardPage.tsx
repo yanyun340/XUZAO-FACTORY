@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, apiGet } from '../api/client';
 import type { DashboardData, NotificationSummary, OrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { ArrowUpRight, RefreshIcon } from '../components/Icons';
-import { RollingNumber } from '../components/RollingNumber';
+import { RefreshIcon } from '../components/Icons';
 import { EmptyState, InlineNotice, LoadingBlock, StatusBadge } from '../components/ui';
 import {
   STATUS_META,
@@ -99,6 +98,13 @@ export function DashboardPage() {
   const isAdmin = user?.role === 'ADMIN';
   // 非管理员后端直接返回 null，前端不再靠角色猜测字段是否存在。
   const profit = data?.profit ?? null;
+  const profitValue = profit ? Number(profit.profit) : 0;
+  const profitToneClass =
+    profitValue > 0
+      ? ' profit__item--positive'
+      : profitValue < 0
+        ? ' profit__item--negative'
+        : '';
   const counts = data?.statusCounts ?? {};
   const total = data?.totalOrders ?? 0;
   const inProduction = (counts['IN_PRODUCTION'] ?? 0) + (counts['PENDING_QC'] ?? 0) + (counts['QC_DONE'] ?? 0) + (counts['PACKING'] ?? 0);
@@ -111,7 +117,7 @@ export function DashboardPage() {
     <div className="page">
       <header className="page-head">
         <div className="page-head__copy">
-          <p className="eyebrow">TODAY / {today()}</p>
+          <p className="eyebrow">{today()}</p>
           <h1 className="page-title">工厂看板</h1>
         </div>
         <div className="page-head__action dash-actions">
@@ -133,9 +139,6 @@ export function DashboardPage() {
           </button>
           <Link className="btn btn--primary" to="/orders">
             <span className="btn__label">订单总览</span>
-            <span className="btn__trailing">
-              <ArrowUpRight size={16} />
-            </span>
           </Link>
         </div>
       </header>
@@ -169,7 +172,7 @@ export function DashboardPage() {
         <label className="audit-filters__field">
           <span>负责人</span>
           <select
-            className="input"
+            className="input input--select"
             value={draft.ownerId}
             onChange={(event) => setDraft({ ...draft, ownerId: event.target.value })}
           >
@@ -182,7 +185,7 @@ export function DashboardPage() {
           </select>
         </label>
         <div className="audit-filters__actions">
-          <button type="submit" className="btn btn--sm">
+          <button type="submit" className="btn btn--primary btn--sm">
             <span className="btn__label">筛选</span>
           </button>
           <button
@@ -304,18 +307,27 @@ export function DashboardPage() {
                     })}
                   </div>
                   <ul className="dist-legend">
-                    {STATUS_ORDER.map((status) => (
-                      <li key={status} className="dist-legend__item">
-                        <span
-                          className={`dist-legend__dot dist-legend__dot--${STATUS_META[status].chart}`}
-                          aria-hidden
-                        />
-                        <Link className="dist-legend__label" to={`/orders?status=${status}`}>
-                          {STATUS_META[status].label}
-                        </Link>
-                        <span className="dist-legend__value mono">{counts[status] ?? 0}</span>
-                      </li>
-                    ))}
+                    {STATUS_ORDER.map((status) => {
+                      const drillParams = new URLSearchParams({ status });
+                      if (filters.ownerId) drillParams.set('ownerId', filters.ownerId);
+                      if (filters.from) drillParams.set('from', filters.from);
+                      if (filters.to) drillParams.set('to', filters.to);
+                      return (
+                        <li key={status} className="dist-legend__item">
+                          <span
+                            className={`dist-legend__dot dist-legend__dot--${STATUS_META[status].chart}`}
+                            aria-hidden
+                          />
+                          <Link
+                            className="dist-legend__label"
+                            to={`/orders?${drillParams.toString()}`}
+                          >
+                            {STATUS_META[status].label}
+                          </Link>
+                          <span className="dist-legend__value mono">{counts[status] ?? 0}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               )}
@@ -333,51 +345,24 @@ export function DashboardPage() {
                   <dl className="profit profit--dash">
                     <div className="profit__item">
                       <dt>销售额</dt>
-                      <dd className="mono">
-                        <RollingNumber
-                          key={`sales-${reloadToken}`}
-                          value={formatMoney(profit.sales)}
-                        />
-                      </dd>
+                      <dd className="mono">{formatMoney(profit.sales)}</dd>
                     </div>
                     <div className="profit__item">
                       <dt>采购成本</dt>
-                      <dd className="mono">
-                        <RollingNumber
-                          key={`purchase-${reloadToken}`}
-                          value={formatMoney(profit.purchaseCost)}
-                          delay={90}
-                        />
-                      </dd>
+                      <dd className="mono">{formatMoney(profit.purchaseCost)}</dd>
                     </div>
                     <div className="profit__item">
                       <dt>生产成本</dt>
-                      <dd className="mono">
-                        <RollingNumber
-                          key={`production-${reloadToken}`}
-                          value={formatMoney(profit.productionCost)}
-                          delay={180}
-                        />
-                      </dd>
+                      <dd className="mono">{formatMoney(profit.productionCost)}</dd>
                     </div>
                     <div className="profit__item">
                       <dt>电镀成本</dt>
-                      <dd className="mono">
-                        <RollingNumber
-                          key={`plating-${reloadToken}`}
-                          value={formatMoney(profit.platingCost)}
-                          delay={225}
-                        />
-                      </dd>
+                      <dd className="mono">{formatMoney(profit.platingCost)}</dd>
                     </div>
-                    <div className="profit__item profit__item--total">
+                    <div className={`profit__item profit__item--total${profitToneClass}`}>
                       <dt>毛利</dt>
                       <dd className="mono">
-                        <RollingNumber
-                          key={`profit-${reloadToken}`}
-                          value={formatMoney(profit.profit)}
-                          delay={270}
-                        />
+                        {formatMoney(profit.profit)}
                         <span className="profit__margin">{profit.marginPercent}%</span>
                       </dd>
                     </div>

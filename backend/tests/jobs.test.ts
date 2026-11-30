@@ -95,4 +95,17 @@ describe('交期提醒', () => {
     expect(summary.body.data).toMatchObject({ unread: 0, total: 1 });
     expect(summary.body.data.byCategory.DUE_DATE).toEqual({ total: 1, unread: 0 });
   });
+
+  it('已逾期未完成订单与即将到期分开生成逾期提醒（A27）', async () => {
+    await makeOrder({ orderNo: 'XZ-OVERDUE-1', dueInDays: -2 });
+    const run = await runDueDateReminders();
+    expect(run.created).toBe(1);
+
+    const overdueRows = await prisma.notification.findMany({
+      where: { eventType: 'DUE_DATE_OVERDUE' },
+    });
+    expect(overdueRows).toHaveLength(1);
+    expect(overdueRows[0]!.title).toContain('XZ-OVERDUE-1');
+    expect(overdueRows[0]!.title).toContain('已逾期 2 天');
+  });
 });

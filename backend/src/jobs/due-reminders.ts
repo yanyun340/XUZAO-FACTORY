@@ -13,8 +13,9 @@ const REMINDER_WINDOW_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 交期提醒：交期在 7 天内（含当天）且未完成的订单，每天给管理员发一次。
- * dedupeKey 里带业务日期，所以同一天重复执行（开机补跑、手动触发）不会发第二条。
+ * 交期提醒：交期在 7 天内（含当天）或已逾期且未完成的订单，每天给管理员发一次。
+ * 即将到期（DUE_DATE_REMINDER）与已逾期（DUE_DATE_OVERDUE）分开标记；
+ * dedupeKey 里带业务日期，同一天重复执行（开机补跑、手动触发）不会发第二条。
  */
 export async function runDueDateReminders(now = new Date()): Promise<ReminderResult> {
   const businessDate = shanghaiDateKey(now);
@@ -25,7 +26,7 @@ export async function runDueDateReminders(now = new Date()): Promise<ReminderRes
     prisma.order.findMany({
       where: {
         status: { not: 'COMPLETED' },
-        dueDate: { gte: today, lte: horizon },
+        dueDate: { lte: horizon },
       },
       orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
       select: { id: true, orderNo: true, customerName: true, status: true, dueDate: true },
@@ -39,19 +40,26 @@ export async function runDueDateReminders(now = new Date()): Promise<ReminderRes
   const rows = [];
   for (const order of orders) {
     const daysLeft = Math.round((order.dueDate.getTime() - today.getTime()) / DAY_MS);
-    const when = daysLeft === 0 ? '今天到期' : `${daysLeft} 天后到期`;
+    const overdue = daysLeft < 0;
+    const when = overdue
+      ? `已逾期 ${Math.abs(daysLeft)} 天`
+      : daysLeft === 0
+        ? '今天到期'
+        : `${daysLeft} 天后到期`;
     const statusLabel = STATUS_LABELS[order.status] ?? order.status;
 
     for (const admin of admins) {
       rows.push({
-        eventType: 'DUE_DATE_REMINDER',
+        eventType: overdue ? 'DUE_DATE_OVERDUE' : 'DUE_DATE_REMINDER',
         category: 'DUE_DATE' as const,
-        title: `交期提醒 · ${order.orderNo} ${when}`,
+        title: overdue
+          ? `逾期提醒 · ${order.orderNo} ${when}`
+          : `交期提醒 · ${order.orderNo} ${when}`,
         body: `${order.customerName} 的订单交期为 ${toDateOnly(order.dueDate)}（${when}），当前状态：${statusLabel}。`,
         recipientId: admin.id,
         orderId: order.id,
         businessDate: today,
-        dedupeKey: `due:${businessDate}:${order.id}:${admin.id}`,
+        dedupeKey: `${overdue ? 'overdue' : 'due'}:${businessDate}:${order.id}:${admin.id}`,
       });
     }
   }

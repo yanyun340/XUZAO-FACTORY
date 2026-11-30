@@ -115,12 +115,11 @@ export function AttachmentPanel({
   };
 
   return (
-    <div className="bezelt">
-      <div className="detail-card detail-card--tight">
-        <div className="detail-card__head">
-          <h2 className="detail-card__small-title">附件</h2>
-          <span className="detail-card__note mono">{items.length} FILES</span>
-        </div>
+    <div className="detail-card detail-card--tight">
+      <div className="detail-card__head">
+        <h2 className="detail-card__small-title">附件</h2>
+        <span className="detail-card__note mono">{items.length} 个文件</span>
+      </div>
 
         {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
 
@@ -179,24 +178,84 @@ export function AttachmentPanel({
             if (file) void upload(file);
           }}
         />
-      </div>
     </div>
   );
 }
-/** R17F：在同一张订单详情里切换附件所属层级。 */
+/** R17F：在同一张订单详情里切换附件所属层级（多轮质检/多笔发货可切换具体记录）。 */
 export function AttachmentScopes({ order }: { order: OrderDetail }) {
+  const { user } = useAuth();
+  const role = user?.role;
+  const isAdmin = role === 'ADMIN';
   const flow = order.flow;
-  const scopes: Array<{ key: OwnerType; label: string; id: string }> = [
-    { key: 'order', label: '订单', id: order.id },
-  ];
-  if (flow.purchase) scopes.push({ key: 'purchase', label: '采购单', id: flow.purchase.id });
-  if (flow.production) scopes.push({ key: 'production', label: '生产任务', id: flow.production.id });
-  if (flow.qc) scopes.push({ key: 'qc', label: '质检记录', id: flow.qc.id });
-  if (flow.shipping.records[0]) {
-    scopes.push({ key: 'shipment', label: '发货记录', id: flow.shipping.records[0].id });
+
+  const qcOptions = (flow.qcRecords ?? flow.qc?.records ?? []).map((record) => ({
+    id: record.id,
+    label: `第 ${record.round} 轮 · 检 ${record.inspectedQty}（${formatDateTime(record.createdAt)}）${record.voidedAt ? ' [已作废]' : ''}`,
+    voided: Boolean(record.voidedAt),
+  }));
+  const shipmentOptions = flow.shipping.records.map((record, index) => ({
+    id: record.id,
+    label: `第 ${index + 1} 笔 · ${record.quantity} 件（${formatDateTime(record.createdAt)}）${record.voidedAt ? ' [已作废]' : ''}`,
+    voided: Boolean(record.voidedAt),
+  }));
+
+  const defaultQcId =
+    [...qcOptions].reverse().find((opt) => !opt.voided)?.id ?? qcOptions.at(-1)?.id ?? '';
+  const defaultShipmentId =
+    [...shipmentOptions].reverse().find((opt) => !opt.voided)?.id ??
+    shipmentOptions.at(-1)?.id ??
+    '';
+
+  const [selectedQcId, setSelectedQcId] = useState(defaultQcId);
+  const [selectedShipmentId, setSelectedShipmentId] = useState(defaultShipmentId);
+
+  const activeQcId = qcOptions.some((opt) => opt.id === selectedQcId) ? selectedQcId : defaultQcId;
+  const activeShipmentId = shipmentOptions.some((opt) => opt.id === selectedShipmentId)
+    ? selectedShipmentId
+    : defaultShipmentId;
+
+  const scopes: Array<{
+    key: OwnerType;
+    label: string;
+    id: string;
+    options?: Array<{ id: string; label: string }>;
+    onSelectId?: (id: string) => void;
+  }> = [];
+
+  if (isAdmin) {
+    scopes.push({ key: 'order', label: '订单', id: order.id });
+    if (flow.purchase) scopes.push({ key: 'purchase', label: '采购单', id: flow.purchase.id });
+  }
+  if (
+    flow.production &&
+    (isAdmin ||
+      (role === 'PRODUCTION' &&
+        user?.department?.id !== undefined &&
+        flow.production.departmentId === user.department.id))
+  ) {
+    scopes.push({ key: 'production', label: '生产任务', id: flow.production.id });
+  }
+  if (activeQcId && (isAdmin || role === 'QC')) {
+    scopes.push({
+      key: 'qc',
+      label: '质检记录',
+      id: activeQcId,
+      options: qcOptions.length > 1 ? qcOptions : undefined,
+      onSelectId: setSelectedQcId,
+    });
+  }
+  if (activeShipmentId && (isAdmin || role === 'LOGISTICS')) {
+    scopes.push({
+      key: 'shipment',
+      label: '发货记录',
+      id: activeShipmentId,
+      options: shipmentOptions.length > 1 ? shipmentOptions : undefined,
+      onSelectId: setSelectedShipmentId,
+    });
   }
 
-  const [active, setActive] = useState<OwnerType>('order');
+  const [active, setActive] = useState<OwnerType>(scopes[0]?.key ?? 'order');
+  if (scopes.length === 0) return null;
   const current = scopes.find((scope) => scope.key === active) ?? scopes[0]!;
 
   return (
@@ -216,6 +275,22 @@ export function AttachmentScopes({ order }: { order: OrderDetail }) {
             </button>
           ))}
         </div>
+      ) : null}
+      {current.options && current.onSelectId ? (
+        <label className="field" style={{ marginTop: 8 }}>
+          <span className="field__label">选择{current.label}</span>
+          <select
+            className="input input--select"
+            value={current.id}
+            onChange={(event) => current.onSelectId!(event.target.value)}
+          >
+            {current.options.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
       <AttachmentPanel
         key={`${current.key}:${current.id}`}

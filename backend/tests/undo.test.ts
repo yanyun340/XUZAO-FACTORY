@@ -357,6 +357,8 @@ describe('R12F 生产反馈撤销', () => {
     expect(response.body.data.status).toBe('IN_PRODUCTION');
     expect(response.body.data.flow.quantities.producedQty).toBe(0);
     expect(response.body.data.flow.production.feedback.voidedAt).toBeTruthy();
+    expect(response.body.data.flow.production.feedbacks).toHaveLength(1);
+    expect(response.body.data.flow.production.feedbacks[0].voidedAt).toBeTruthy();
 
     const again = await production('POST', `/api/v1/productions/${
       response.body.data.flow.production.id
@@ -395,6 +397,9 @@ describe('R12F 质检撤销', () => {
     expect(response.body.data.status).toBe('PENDING_QC');
     expect(response.body.data.flow.quantities.releasedQty).toBe(0);
     expect(response.body.data.flow.qc).toBeNull();
+    expect(response.body.data.flow.qcRecords).toHaveLength(1);
+    expect(response.body.data.flow.qcRecords[0].id).toBe(qcRecordId);
+    expect(response.body.data.flow.qcRecords[0].voidedAt).not.toBeNull();
 
     const decision = await prisma.qCDecision.findUniqueOrThrow({ where: { qcRecordId } });
     expect(decision.voidedAt).not.toBeNull();
