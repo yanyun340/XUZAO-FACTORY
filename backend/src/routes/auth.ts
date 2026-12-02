@@ -14,6 +14,7 @@ import { prisma } from '../db.ts';
 import { toUserDto } from '../domain/users.ts';
 import { AppError, Errors } from '../errors.ts';
 import { ok } from '../http/respond.ts';
+import { shanghaiDateKey } from '../lib/time.ts';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, '请输入用户名').max(50),
@@ -94,7 +95,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
           select: { id: true },
         });
         if (admins.length > 0) {
-          const businessDate = new Date().toISOString().slice(0, 10);
+          const businessDate = shanghaiDateKey();
           await tx.notification.createMany({
             data: admins.map((admin) => ({
               eventType: 'DEVICE_PENDING',

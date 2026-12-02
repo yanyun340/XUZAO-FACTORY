@@ -1,5 +1,44 @@
+import { config } from '../config.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import type { OrderStatus, Role } from '../generated/prisma/enums.ts';
+
+/** R15F：利润计算公式版本标识。公式调整时递增，历史快照可区分口径。 */
+export const PROFIT_FORMULA_VERSION = 'v1.0';
+
+/** R09F：质检不合格原因码白名单。 */
+export const QC_DEFECT_REASON_CODES = [
+  'SURFACE_DEFECT',
+  'DIMENSION_ERROR',
+  'MATERIAL_DEFECT',
+  'ASSEMBLY_DEFECT',
+  'PLATING_DEFECT',
+  'OTHER',
+] as const;
+
+export type QcDefectReasonCode = (typeof QC_DEFECT_REASON_CODES)[number];
+
+/**
+ * R09F：计算不合格率与是否超阈。
+ * - 分母为本次检验量，零检验量拒绝（不允许 NaN）。
+ * - 超阈使用严格大于（>），恰好等于阈值不标超阈。
+ * - 使用 Decimal 精确比较，避免浮点误差。
+ */
+export function computeDefectMetrics(
+  inspectedQty: number,
+  unqualifiedQty: number,
+  thresholdPercent: number = config.qcDefectThresholdPercent,
+): { defectRatePercent: string; exceedsThreshold: boolean; thresholdPercent: number } {
+  if (!Number.isInteger(inspectedQty) || inspectedQty <= 0) {
+    throw new Error('检验量必须是正整数');
+  }
+  const rate = new Prisma.Decimal(unqualifiedQty).times(100).div(inspectedQty);
+  const threshold = new Prisma.Decimal(thresholdPercent);
+  return {
+    defectRatePercent: rate.toDecimalPlaces(2).toFixed(2),
+    exceedsThreshold: rate.gt(threshold),
+    thresholdPercent,
+  };
+}
 
 /**
  * 订单主链所需的完整聚合。
@@ -70,6 +109,10 @@ export const flowInclude = {
       operator: { select: { displayName: true } },
       voidedBy: { select: { displayName: true } },
     },
+  },
+  profitSnapshots: {
+    orderBy: { version: 'desc' },
+    take: 1,
   },
 } satisfies Prisma.OrderInclude;
 
@@ -285,6 +328,10 @@ export interface ProfitSummary {
   platingCost: string;
   profit: string;
   marginPercent: string;
+  /** R15F：利润计算口径版本与最新快照版本标识。 */
+  formulaVersion: string;
+  snapshotVersion: number | null;
+  snapshotAt: string | null;
 }
 
 /** 预计利润：订单快照口径，不代表收款或付款。 */
@@ -315,6 +362,7 @@ export function computeProfit(order: OrderFlowRow): ProfitSummary {
 
   const profit = sales.minus(purchaseCost).minus(productionCost).minus(platingCost);
   const margin = sales.isZero() ? new Prisma.Decimal(0) : profit.div(sales).times(100);
+  const latestSnapshot = order.profitSnapshots?.[0] ?? null;
 
   return {
     sales: sales.toFixed(2),
@@ -323,12 +371,16 @@ export function computeProfit(order: OrderFlowRow): ProfitSummary {
     platingCost: platingCost.toFixed(2),
     profit: profit.toFixed(2),
     marginPercent: margin.toDecimalPlaces(2).toFixed(2),
+    formulaVersion: latestSnapshot?.formulaVersion ?? PROFIT_FORMULA_VERSION,
+    snapshotVersion: latestSnapshot?.version ?? null,
+    snapshotAt: latestSnapshot?.createdAt.toISOString() ?? null,
   };
 }
 
 export type OrderAction =
   | 'create-purchase'
   | 'record-arrival'
+  | 'create-plating'
   | 'send-plating'
   | 'receive-plating'
   | 'dispatch-production'
@@ -383,6 +435,18 @@ export function computeAllowedActions(
       !production
     ) {
       actions.push('dispatch-production');
+    }
+    if (order.status === 'PURCHASING' && purchase && quantities.platingRequiredQty > 0 && !production) {
+      const platingAllocatableQty = purchase.items
+        .filter((item) => item.platingRequired === true)
+        .reduce((acc, item) => {
+          const arrived = sum(item.arrivals.filter(isActive).map((a) => a.quantity));
+          const allocated = sum((item.platingOrders ?? []).map((p) => p.quantity));
+          return acc + Math.max(0, arrived - allocated);
+        }, 0);
+      if (platingAllocatableQty > 0) {
+        actions.push('create-plating');
+      }
     }
     if (order.status === 'IN_PRODUCTION' && feedback && feedback.quantity > 0 && !hasInitialQc) {
       actions.push('dispatch-qc');

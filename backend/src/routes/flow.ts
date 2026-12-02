@@ -5,8 +5,10 @@ import { prisma } from '../db.ts';
 import { flowInclude } from '../domain/flow.ts';
 import {
   activeDecision,
+  computeDefectMetrics,
   computeQuantities,
   isActive,
+  QC_DEFECT_REASON_CODES,
   sumActive,
 } from '../domain/flow.ts';
 import { toOrderDetail } from '../domain/orders.ts';
@@ -17,6 +19,7 @@ import { writeAudit } from '../lib/audit.ts';
 import { now } from '../lib/clock.ts';
 import { recordEvent } from '../lib/events.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
+import { captureProfitSnapshot } from '../lib/profit-snapshot.ts';
 import { isDateOnly, parseDateOnly } from '../lib/time.ts';
 
 type Tx = Prisma.TransactionClient;
@@ -72,9 +75,16 @@ const qcSchema = z.object({
   unqualifiedQty: z.number().int().min(0),
   /** R09F：复检必须指明被返工的原质检记录；首检不传。 */
   parentQcRecordId: z.string().uuid('原质检记录 ID 不合法').optional(),
+  /** R09F：存在不合格量时必填原因码。 */
+  defectReasonCode: z.enum(QC_DEFECT_REASON_CODES).optional(),
+  defectReasonNote: z.string().trim().max(200, '原因说明最多 200 字').optional(),
 });
 
-const decisionSchema = z.object({ decision: z.enum(['PASS', 'REWORK', 'SCRAP']) });
+const decisionSchema = z.object({
+  decision: z.enum(['PASS', 'REWORK', 'SCRAP']),
+  /** R09F：报废决策必须填写原因（2–200 字）。 */
+  reason: z.string().trim().max(200, '决策原因最多 200 字').optional(),
+});
 
 const packingSchema = z.object({ quantity: positiveInt });
 const shipmentSchema = z.object({ quantity: positiveInt });
@@ -220,6 +230,8 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
           after: { orderId: order.id, supplierId: supplier.id, partId: part.id, quantity: body.quantity },
         });
 
+        await captureProfitSnapshot(tx, order.id, 'PURCHASE_CREATED', auth.user.id);
+
         return finish(tx, order.id, auth.user.role, auth.user.id, auth.user.departmentId, 201);
       },
     });
@@ -307,6 +319,15 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
     const plating = await tx.platingOrder.findUnique({ where: { id } });
     if (!plating) throw Errors.notFound('电镀单不存在', 'PLATING_NOT_FOUND');
     return plating;
+  }
+
+  async function assertOrderPurchasing(tx: Tx, orderId: string) {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { status: true },
+    });
+    if (!order) throw Errors.notFound('订单不存在', 'ORDER_NOT_FOUND');
+    if (order.status !== 'PURCHASING') throw statusError(order.status, 'PURCHASING');
   }
 
   async function platingRemaining(tx: Tx, plating: { id: string; purchaseItemId: string }) {
@@ -441,6 +462,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         handler: async (tx) => {
           const platingRef = await loadPlating(tx, id);
           await lockOrder(tx, platingRef.orderId);
+          await assertOrderPurchasing(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status !== 'PENDING') {
             throw Errors.conflict('PLATING_LOCKED', '电镀单已发送，不能再修改');
@@ -494,6 +516,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
       const data = await prisma.$transaction(async (tx) => {
         const platingRef = await loadPlating(tx, id);
         await lockOrder(tx, platingRef.orderId);
+        await assertOrderPurchasing(tx, platingRef.orderId);
         const plating = await loadPlating(tx, id);
         if (plating.status !== 'PENDING') {
           throw Errors.conflict('PLATING_LOCKED', '电镀单已发送，不能删除');
@@ -529,6 +552,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         handler: async (tx) => {
           const platingRef = await loadPlating(tx, id);
           await lockOrder(tx, platingRef.orderId);
+          await assertOrderPurchasing(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status !== 'PENDING') {
             throw Errors.conflict(
@@ -589,6 +613,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         handler: async (tx) => {
           const platingRef = await loadPlating(tx, id);
           await lockOrder(tx, platingRef.orderId);
+          await assertOrderPurchasing(tx, platingRef.orderId);
           const plating = await loadPlating(tx, id);
           if (plating.status === 'PENDING') {
             throw Errors.conflict('PLATING_NOT_SENT', '电镀单尚未发送，不能直接收货');
@@ -601,6 +626,8 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             where: { id },
             data: { status: 'RECEIVED', receivedById: auth.user.id, receivedAt: new Date() },
           });
+
+          await captureProfitSnapshot(tx, plating.orderId, 'PLATING_RECEIVED', auth.user.id);
 
           await recordEvent(tx, {
             orderId: plating.orderId,
@@ -819,6 +846,8 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
           after: { feedbackId: feedback.id, quantity: body.quantity },
         });
 
+        await captureProfitSnapshot(tx, production.orderId, 'PRODUCTION_FEEDBACK', auth.user.id);
+
         return finish(tx, production.orderId, auth.user.role, auth.user.id, auth.user.departmentId, 201);
       },
     });
@@ -919,6 +948,14 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             unqualifiedQty: body.unqualifiedQty,
           });
         }
+        // R09F：存在不合格量时必须选择原因码；全合格时不落原因码。
+        if (body.unqualifiedQty > 0 && !body.defectReasonCode) {
+          throw Errors.business('存在不合格数量时必须选择不合格原因码', 'QC_DEFECT_REASON_REQUIRED');
+        }
+        const defectMetrics = computeDefectMetrics(body.inspectedQty, body.unqualifiedQty);
+        const defectReasonCode = body.unqualifiedQty > 0 ? (body.defectReasonCode ?? null) : null;
+        const defectReasonNote =
+          body.unqualifiedQty > 0 && body.defectReasonNote ? body.defectReasonNote : null;
 
         // 上一轮结果未决策前不能开始下一轮，否则返工/报废数量会被重复计算。
         // R12F：作废记录视同不存在，不阻塞新一轮录入。
@@ -980,6 +1017,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             inspectedQty: body.inspectedQty,
             qualifiedQty: body.qualifiedQty,
             unqualifiedQty: body.unqualifiedQty,
+            defectRatePercent: defectMetrics.defectRatePercent,
+            exceedsThreshold: defectMetrics.exceedsThreshold,
+            defectReasonCode,
+            defectReasonNote,
             round,
             parentQcRecordId,
             operatorId: auth.user.id,
@@ -1001,6 +1042,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
           });
         }
 
+        const thresholdAlert = defectMetrics.exceedsThreshold
+          ? `（不合格率 ${defectMetrics.defectRatePercent}% 超阈 > ${defectMetrics.thresholdPercent}%）`
+          : '';
+
         await recordEvent(tx, {
           orderId: production.orderId,
           type: 'QC_RECORDED',
@@ -1012,10 +1057,14 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             inspectedQty: body.inspectedQty,
             qualifiedQty: body.qualifiedQty,
             unqualifiedQty: body.unqualifiedQty,
+            defectRatePercent: defectMetrics.defectRatePercent,
+            exceedsThreshold: defectMetrics.exceedsThreshold,
+            defectReasonCode,
+            defectReasonNote,
           },
           notify: {
-            title: `${production.order.orderNo} ${round > 1 ? `第 ${round} 轮复检` : '质检'}已录入`,
-            body: `检验 ${body.inspectedQty}，合格 ${body.qualifiedQty}，不合格 ${body.unqualifiedQty}，等待管理员决策。`,
+            title: `${production.order.orderNo} ${round > 1 ? `第 ${round} 轮复检` : '质检'}已录入${defectMetrics.exceedsThreshold ? '（超阈预警）' : ''}`,
+            body: `检验 ${body.inspectedQty}，合格 ${body.qualifiedQty}，不合格 ${body.unqualifiedQty}${thresholdAlert}，等待管理员决策。`,
           },
         });
 
@@ -1031,6 +1080,10 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             inspectedQty: body.inspectedQty,
             qualifiedQty: body.qualifiedQty,
             unqualifiedQty: body.unqualifiedQty,
+            defectRatePercent: defectMetrics.defectRatePercent,
+            exceedsThreshold: defectMetrics.exceedsThreshold,
+            defectReasonCode,
+            defectReasonNote,
           },
         });
 
@@ -1091,7 +1144,13 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
         if (body.decision !== 'PASS' && record.unqualifiedQty <= 0) {
           throw Errors.business('没有不合格量，无需返工或报废', 'QC_NO_UNQUALIFIED');
         }
-        if (body.decision === 'SCRAP') scrapQty = record.unqualifiedQty;
+        if (body.decision === 'SCRAP') {
+          scrapQty = record.unqualifiedQty;
+          if (!body.reason || body.reason.length < 2) {
+            throw Errors.business('报废决策必须填写原因（至少 2 个字）', 'QC_SCRAP_REASON_REQUIRED');
+          }
+        }
+        const decisionReason = body.reason && body.reason.length > 0 ? body.reason : null;
 
         const decision = await tx.qCDecision.create({
           data: {
@@ -1099,6 +1158,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             decision: body.decision,
             releasedQty,
             scrapQty,
+            reason: decisionReason,
             decidedById: auth.user.id,
           },
         });
@@ -1151,6 +1211,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             decision: body.decision,
             releasedQty,
             scrapQty,
+            reason: decisionReason,
             settled,
           },
           notify: {
@@ -1171,6 +1232,7 @@ export async function flowRoutes(app: FastifyInstance): Promise<void> {
             decision: body.decision,
             releasedQty,
             scrapQty,
+            reason: decisionReason,
             settled,
           },
         });

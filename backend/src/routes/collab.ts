@@ -14,6 +14,7 @@ import { recordEvent } from '../lib/events.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
 import { NOTIFICATION_CATEGORIES } from '../lib/notification-categories.ts';
 import { isDateOnly } from '../lib/time.ts';
+import { lockOrder } from './flow.ts';
 
 const pageSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -753,6 +754,29 @@ export async function collabRoutes(app: FastifyInstance): Promise<void> {
         key: request.headers['idempotency-key'],
         body: { exceptionId: id, ...body },
         handler: async (tx) => {
+          const exceptionRef = await tx.tabletException.findUnique({
+            where: { id },
+            select: { id: true, orderId: true, productionOrderId: true },
+          });
+          if (!exceptionRef) throw Errors.notFound('异常记录不存在', 'EXCEPTION_NOT_FOUND');
+          if (!exceptionRef.productionOrderId) {
+            throw Errors.business(
+              '异常未关联生产任务，无法下发复核；可在处理说明中留痕解决',
+              'EXCEPTION_NO_PRODUCTION',
+            );
+          }
+
+          let targetOrderId = exceptionRef.orderId;
+          if (!targetOrderId) {
+            const prodRef = await tx.productionOrder.findUnique({
+              where: { id: exceptionRef.productionOrderId },
+              select: { orderId: true },
+            });
+            if (!prodRef) throw Errors.notFound('生产任务不存在', 'PRODUCTION_NOT_FOUND');
+            targetOrderId = prodRef.orderId;
+          }
+          await lockOrder(tx, targetOrderId);
+
           const exception = await tx.tabletException.findUnique({ where: { id } });
           if (!exception) throw Errors.notFound('异常记录不存在', 'EXCEPTION_NOT_FOUND');
           if (exception.status !== 'OPEN' && exception.status !== 'IN_PROGRESS') {

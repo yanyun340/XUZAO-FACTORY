@@ -7,6 +7,13 @@
 - [ ] 干净目录解压后重跑 `npm install` 与启动（当前只在源码目录验证；作为已知风险保留）
 - [ ] 0.4.0 交付包打包与包内排除项核对
 
+## 0.4.1 F 项补齐（R03F / R09F / R15F，2026-11-30 已验证）
+
+- [x] R03F 剩余项：外部单号（`orders.externalOrderNo`、建单/检索/列表/详情/xlsx 导出）与负责人筛选 UI（`GET /api/v1/orders/owners`）
+- [x] R09F 剩余项：质检不合格率计算与可配置阈值（默认 20%，Decimal 严格大于）、超阈预警通知、不合格原因码（6 类枚举必填）与报废决策必填原因
+- [x] R15F 剩余项：`order_profit_snapshots` 利润快照表（同步纳入 `backup-tables.ts`，33 表）、单订单递增版本号与 `formulaVersion` 口径标识、`GET /api/v1/orders/:id/profit-snapshots` 鉴权查询与详情页历史展示
+- [x] 新增 `tests/f-enhancements.test.ts`（4 条），全量 17 文件 / 186 用例与 `npm run typecheck`、`npm run build -w frontend` 通过
+
 ## 0.4.0 安全与质量加固（2026-11-28 已验证）
 
 - [x] 备份恢复补齐 32 表、`RepeatableRead` 快照与单事务恢复，并完成 0.4.0 隔离库核对（`2026-11-28-backup-restore.md`）

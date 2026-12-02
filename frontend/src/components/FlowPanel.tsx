@@ -7,9 +7,18 @@ import type {
   Part,
   PartSupplier,
   ProductionFlow,
+  ProfitSnapshotEntry,
+  QcDefectReasonCode,
   Supplier,
 } from '../api/types';
-import { ACTION_LABEL, formatDateTime, formatMoney } from '../lib/format';
+import {
+  ACTION_LABEL,
+  QC_DEFECT_REASON_OPTIONS,
+  formatDateTime,
+  formatMoney,
+  profitTriggerLabel,
+  qcDefectReasonLabel,
+} from '../lib/format';
 import { generateUuid } from '../lib/uuid';
 import { toast } from './Toast';
 import { ArrowRight, CheckIcon } from './Icons';
@@ -429,16 +438,24 @@ function FeedbackForm({ ctx }: { ctx: Ctx }) {
 function QcEntryForm({ ctx }: { ctx: Ctx }) {
   const production = ctx.order.flow.production;
   const qc = ctx.order.flow.qc;
+  const threshold = ctx.order.flow.qcThresholdPercent ?? 20;
   const { producedQty, inspectedQty, reworkPendingQty } = ctx.order.flow.quantities;
   const pendingReinspection = qc?.pendingReinspection ?? null;
   const max = pendingReinspection ? pendingReinspection.quantity : producedQty - inspectedQty;
 
   const [quantity, setQuantity] = useState(String(max || 1));
   const [qualified, setQualified] = useState(String(max || 1));
+  const [defectReasonCode, setDefectReasonCode] = useState<QcDefectReasonCode | ''>('');
+  const [defectReasonNote, setDefectReasonNote] = useState('');
   const qty = toInt(quantity);
   const ok = toIntOrZero(qualified);
   const bad = qty === null || !Number.isFinite(ok) ? null : qty - ok;
   const qualifiedInvalid = bad !== null && bad < 0;
+  const hasDefect = bad !== null && bad > 0;
+  const defectRate = qty && bad !== null && bad >= 0 ? (bad * 100) / qty : null;
+  const exceedsThreshold =
+    qty !== null && bad !== null && bad > 0 && bad * 100 > qty * threshold;
+  const reasonMissing = hasDefect && !defectReasonCode;
 
   if (!production) return null;
 
@@ -482,8 +499,43 @@ function QcEntryForm({ ctx }: { ctx: Ctx }) {
       </div>
       <p className="flow-form__meta mono">
         不合格 {bad ?? '—'} 件
-        {bad !== null && bad > 0 ? ' · 由管理员决定返工或报废' : ''}
+        {defectRate !== null ? ` · 不合格率 ${defectRate.toFixed(2)}%` : ''}
+        {exceedsThreshold ? ` · 超阈（> ${threshold}%）` : ''}
       </p>
+      {hasDefect ? (
+        <div className="flow-form__row">
+          <Field label="不合格原因码" htmlFor="flow-qc-reason" required>
+            <select
+              id="flow-qc-reason"
+              className="input input--select"
+              value={defectReasonCode}
+              onChange={(event) => setDefectReasonCode(event.target.value as QcDefectReasonCode | '')}
+            >
+              <option value="">选择不合格原因</option>
+              {QC_DEFECT_REASON_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="原因说明（选填）" htmlFor="flow-qc-note">
+            <input
+              id="flow-qc-note"
+              className="input"
+              maxLength={200}
+              value={defectReasonNote}
+              onChange={(event) => setDefectReasonNote(event.target.value)}
+              placeholder="补充瑕疵部位或批次信息"
+            />
+          </Field>
+        </div>
+      ) : null}
+      {exceedsThreshold ? (
+        <p className="flow-form__hint" role="status">
+          本批不合格率超过配置阈值 {threshold}%，提交后将触发超阈预警通知管理员。
+        </p>
+      ) : null}
       {qty !== null && qty > max ? (
         <p className="flow-form__hint" role="status">
           本轮最多 {max} 件{isReinspect ? '（返工量）' : '（未检数量）'}。
@@ -496,13 +548,17 @@ function QcEntryForm({ ctx }: { ctx: Ctx }) {
       ) : null}
       <Button
         loading={ctx.pending === 'qc-entry'}
-        disabled={qty === null || qty > max || bad === null || qualifiedInvalid}
+        disabled={qty === null || qty > max || bad === null || qualifiedInvalid || reasonMissing}
         trailing={<ArrowRight size={15} />}
         onClick={() =>
           ctx.run('qc-entry', `/productions/${production.id}/qc-records`, {
             inspectedQty: qty,
             qualifiedQty: ok,
             unqualifiedQty: bad,
+            ...(hasDefect && defectReasonCode ? { defectReasonCode } : {}),
+            ...(hasDefect && defectReasonNote.trim()
+              ? { defectReasonNote: defectReasonNote.trim() }
+              : {}),
             ...(pendingReinspection
               ? { parentQcRecordId: pendingReinspection.parentQcRecordId }
               : {}),
@@ -530,20 +586,43 @@ const DECISION_LABEL: Record<string, string> = {
 
 function QcDecisionForm({ ctx }: { ctx: Ctx }) {
   const qc = ctx.order.flow.qc;
+  const threshold = ctx.order.flow.qcThresholdPercent ?? 20;
+  const [reason, setReason] = useState('');
   if (!qc) return null;
   const hasUnqualified = qc.unqualifiedQty > 0;
+  const trimmedReason = reason.trim();
+  const scrapReady = trimmedReason.length >= 2;
 
   return (
     <div className="flow-form">
       <p className="flow-form__lead">
         品控录入（第 {qc.round} 轮）：检验 {qc.inspectedQty} · 合格 {qc.qualifiedQty} · 不合格{' '}
-        {qc.unqualifiedQty}
+        {qc.unqualifiedQty}（{qc.defectRatePercent}%
+        {qc.exceedsThreshold ? ` · 超阈 > ${threshold}%` : ''}）
       </p>
+      {qc.defectReasonCode ? (
+        <p className="flow-form__meta">
+          不合格原因：{qcDefectReasonLabel(qc.defectReasonCode)}
+          {qc.defectReasonNote ? ` · ${qc.defectReasonNote}` : ''}
+        </p>
+      ) : null}
       <p className="flow-form__meta">
         {hasUnqualified
-          ? '合格量无论选哪种决策都会放行；返工需品控复检，报废直接结案。'
+          ? '合格量无论选哪种决策都会放行；返工需品控复检，报废需填原因并直接结案。'
           : '全部合格，确认放行后该数量才可供包装使用。'}
       </p>
+      {hasUnqualified ? (
+        <Field label="处置原因（判报废必填，至少 2 字）" htmlFor="flow-qc-decision-reason">
+          <input
+            id="flow-qc-decision-reason"
+            className="input"
+            maxLength={200}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder="例如：尺寸超差无法返修，核准报废"
+          />
+        </Field>
+      ) : null}
       <div className="flow-form__row flow-form__row--triple">
         <Button
           loading={ctx.pending === 'qc-decision'}
@@ -560,7 +639,10 @@ function QcDecisionForm({ ctx }: { ctx: Ctx }) {
           loading={ctx.pending === 'qc-decision'}
           disabled={!hasUnqualified}
           onClick={() =>
-            ctx.run('qc-decision', `/qc-records/${qc.id}/decision`, { decision: 'REWORK' })
+            ctx.run('qc-decision', `/qc-records/${qc.id}/decision`, {
+              decision: 'REWORK',
+              ...(trimmedReason ? { reason: trimmedReason } : {}),
+            })
           }
         >
           判返工
@@ -568,9 +650,12 @@ function QcDecisionForm({ ctx }: { ctx: Ctx }) {
         <Button
           variant="secondary"
           loading={ctx.pending === 'qc-decision'}
-          disabled={!hasUnqualified}
+          disabled={!hasUnqualified || !scrapReady}
           onClick={() =>
-            ctx.run('qc-decision', `/qc-records/${qc.id}/decision`, { decision: 'SCRAP' })
+            ctx.run('qc-decision', `/qc-records/${qc.id}/decision`, {
+              decision: 'SCRAP',
+              reason: trimmedReason,
+            })
           }
         >
           判报废
@@ -665,6 +750,14 @@ function renderAction(action: OrderAction, ctx: Ctx, key: string) {
       return <PurchaseForm key={key} ctx={ctx} />;
     case 'record-arrival':
       return <ArrivalForm key={key} ctx={ctx} />;
+    case 'create-plating':
+      return (
+        <div key={key} className="flow-form">
+          <p className="flow-form__hint">
+            需电镀物料已到货，请在左侧「电镀」卡片中创建外协电镀单；电镀收货后即可下发生产。
+          </p>
+        </div>
+      );
     case 'send-plating': {
       const target = ctx.order.flow.plating?.orders.find((row) => row.status === 'PENDING');
       if (!target) return null;
@@ -818,6 +911,87 @@ export function FlowPanel({ order, onUpdated, focusAction }: PanelProps) {
   );
 }
 
+/* ---------- R15F：利润快照版本历史 ---------- */
+function ProfitSnapshotHistory({
+  orderId,
+  snapshotVersion,
+  formulaVersion,
+}: {
+  orderId: string;
+  snapshotVersion: number | null;
+  formulaVersion: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [snapshots, setSnapshots] = useState<ProfitSnapshotEntry[]>([]);
+
+  useEffect(() => {
+    setOpen(false);
+    setSnapshots([]);
+    setError(null);
+  }, [orderId]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    apiGet<ProfitSnapshotEntry[]>(`/orders/${orderId}/profit-snapshots`)
+      .then((result) => {
+        if (!cancelled) setSnapshots(result);
+      })
+      .catch((caught) => {
+        if (!cancelled) {
+          setError(caught instanceof ApiError ? caught.message : '快照历史加载失败');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, orderId, snapshotVersion]);
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className="detail-card__head" style={{ marginBottom: 4 }}>
+        <span className="detail-card__lock mono" style={{ margin: 0 }}>
+          口径 {formulaVersion}
+          {snapshotVersion !== null ? ` · 当前快照 v${snapshotVersion}` : ' · 暂无历史快照'}
+        </span>
+        <button
+          type="button"
+          className="text-btn"
+          onClick={() => setOpen((current) => !current)}
+        >
+          {open ? '收起快照版本' : '查看快照历史'}
+        </button>
+      </div>
+      {open ? (
+        error ? (
+          <InlineNotice tone="error">{error}</InlineNotice>
+        ) : loading ? (
+          <p className="next-step__hint">正在读取利润快照…</p>
+        ) : snapshots.length === 0 ? (
+          <p className="next-step__hint">暂无快照记录。</p>
+        ) : (
+          <ul className="price-history">
+            {snapshots.map((item) => (
+              <li key={item.id} className="price-history__item mono">
+                v{item.version}（{item.formulaVersion}）· {profitTriggerLabel(item.triggerEvent)} ·
+                利润 {formatMoney(item.profit)}（{item.marginPercent}%）· {item.actorName} ·{' '}
+                {formatDateTime(item.createdAt)}
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
+  );
+}
+
 /* ---------- 流转台账 ---------- */
 export function FlowLedger({ order }: { order: OrderDetail }) {
   const { purchase, plating, production, qc, packing, shipping, quantities, profit } = order.flow;
@@ -934,6 +1108,11 @@ export function FlowLedger({ order }: { order: OrderDetail }) {
           <p className="detail-card__lock">
             预计利润按订单快照与有效业务记录计算，不代表客户已付款或工厂已结清费用。
           </p>
+          <ProfitSnapshotHistory
+            orderId={order.id}
+            snapshotVersion={profit.snapshotVersion}
+            formulaVersion={profit.formulaVersion}
+          />
         </>
       ) : null}
     </section>

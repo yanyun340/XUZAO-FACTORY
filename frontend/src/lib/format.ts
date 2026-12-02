@@ -53,6 +53,7 @@ export const STAGE_LABELS: Record<StageKey, string> = {
 export const ACTION_LABEL: Record<OrderAction, string> = {
   'create-purchase': '创建采购单',
   'record-arrival': '登记到货',
+  'create-plating': '创建电镀单',
   'send-plating': '发送电镀',
   'receive-plating': '电镀收货',
   'dispatch-production': '下发生产',
@@ -70,6 +71,7 @@ export const ACTION_LABEL: Record<OrderAction, string> = {
 export const ACTION_HINT: Record<OrderAction, string> = {
   'create-purchase': '选供应商与配件，建立采购单',
   'record-arrival': '按到货批次登记实收数量',
+  'create-plating': '为已到货的需电镀配件建外协单',
   'send-plating': '把电镀单发给外协厂商',
   'receive-plating': '登记电镀件收回厂内',
   'dispatch-production': '到货已齐，指派生产部门',
@@ -173,6 +175,39 @@ export function exceptionCategoryLabel(category: string): string {
 
 export function exceptionStatusLabel(status: string): string {
   return EXCEPTION_STATUS_LABEL[status] ?? status;
+}
+
+/** R09F：质检不合格原因码中文映射。 */
+export const QC_DEFECT_REASON_LABEL: Record<string, string> = {
+  SURFACE_DEFECT: '表面瑕疵',
+  DIMENSION_ERROR: '尺寸偏差',
+  MATERIAL_DEFECT: '材质不良',
+  ASSEMBLY_DEFECT: '装配不良',
+  PLATING_DEFECT: '电镀不良',
+  OTHER: '其他原因',
+};
+
+export const QC_DEFECT_REASON_OPTIONS = Object.entries(QC_DEFECT_REASON_LABEL).map(
+  ([value, label]) => ({ value, label }),
+);
+
+export function qcDefectReasonLabel(code: string | null | undefined): string {
+  if (!code) return '—';
+  return QC_DEFECT_REASON_LABEL[code] ?? code;
+}
+
+/** R15F：利润快照触发事件中文映射。 */
+export const PROFIT_TRIGGER_LABEL: Record<string, string> = {
+  ORDER_CREATED: '创建订单',
+  PURCHASE_CREATED: '创建采购单',
+  PLATING_RECEIVED: '电镀收货',
+  PRODUCTION_FEEDBACK: '生产反馈',
+  FEEDBACK_UNDONE: '撤销生产反馈',
+  FEEDBACK_CORRECTED: '修正生产反馈',
+};
+
+export function profitTriggerLabel(trigger: string): string {
+  return PROFIT_TRIGGER_LABEL[trigger] ?? trigger;
 }
 
 /** 审计动作的中文名，审计日志页使用；未登记的动作回退成原始 code。 */

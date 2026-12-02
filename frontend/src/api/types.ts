@@ -84,9 +84,16 @@ export interface OrderStage {
   label: string;
 }
 
+export interface OrderOwnerOption {
+  id: string;
+  displayName: string;
+  active: boolean;
+}
+
 export interface OrderSummary {
   id: string;
   orderNo: string;
+  externalOrderNo: string | null;
   customerId: string;
   customerName: string;
   customerContact: string | null;
@@ -128,6 +135,7 @@ export interface TimelineEntry {
 export type OrderAction =
   | 'create-purchase'
   | 'record-arrival'
+  | 'create-plating'
   | 'send-plating'
   | 'receive-plating'
   | 'dispatch-production'
@@ -258,10 +266,19 @@ export interface ProductionFlow {
   feedbacks?: RecordFlow[];
 }
 
+export type QcDefectReasonCode =
+  | 'SURFACE_DEFECT'
+  | 'DIMENSION_ERROR'
+  | 'MATERIAL_DEFECT'
+  | 'ASSEMBLY_DEFECT'
+  | 'PLATING_DEFECT'
+  | 'OTHER';
+
 export interface QcDecisionFlow {
   decision: QcDecisionType;
   releasedQty: number;
   scrapQty: number;
+  reason: string | null;
   decidedByName: string;
   createdAt: string;
 }
@@ -273,6 +290,10 @@ export interface QcRecordFlow extends VoidMeta {
   inspectedQty: number;
   qualifiedQty: number;
   unqualifiedQty: number;
+  defectRatePercent: string;
+  exceedsThreshold: boolean;
+  defectReasonCode: QcDefectReasonCode | null;
+  defectReasonNote: string | null;
   operatorName: string;
   createdAt: string;
   undo: UndoMeta;
@@ -284,6 +305,10 @@ export interface QcFlow extends VoidMeta {
   inspectedQty: number;
   qualifiedQty: number;
   unqualifiedQty: number;
+  defectRatePercent: string;
+  exceedsThreshold: boolean;
+  defectReasonCode: QcDefectReasonCode | null;
+  defectReasonNote: string | null;
   round: number;
   parentQcRecordId: string | null;
   operatorName: string;
@@ -311,6 +336,24 @@ export interface ProfitFlow {
   platingCost: string;
   profit: string;
   marginPercent: string;
+  formulaVersion: string;
+  snapshotVersion: number | null;
+  snapshotAt: string | null;
+}
+
+export interface ProfitSnapshotEntry {
+  id: string;
+  version: number;
+  formulaVersion: string;
+  triggerEvent: string;
+  sales: string;
+  purchaseCost: string;
+  productionCost: string;
+  platingCost: string;
+  profit: string;
+  marginPercent: string;
+  actorName: string;
+  createdAt: string;
 }
 
 export interface OrderFlow {
@@ -319,6 +362,7 @@ export interface OrderFlow {
   plating: PlatingSummary | null;
   production: ProductionFlow | null;
   qc: QcFlow | null;
+  qcThresholdPercent?: number;
   /** R12F：全部质检记录（含全部撤销后的作废记录），用于录入记录台账灰显。 */
   qcRecords?: QcRecordFlow[];
   packing: { dispatched: boolean; records: RecordFlow[] };
@@ -366,6 +410,8 @@ export interface OrderItemInput {
 export interface CreateOrderInput {
   customerId: string;
   customerContact?: string;
+  externalOrderNo?: string;
+  ownerId?: string;
   dueDate: string;
   remark?: string;
   items: OrderItemInput[];

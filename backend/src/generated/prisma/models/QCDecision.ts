@@ -42,6 +42,7 @@ export type QCDecisionMinAggregateOutputType = {
   decision: $Enums.QCDecisionType | null
   releasedQty: number | null
   scrapQty: number | null
+  reason: string | null
   decidedById: string | null
   createdAt: Date | null
   voidedAt: Date | null
@@ -54,6 +55,7 @@ export type QCDecisionMaxAggregateOutputType = {
   decision: $Enums.QCDecisionType | null
   releasedQty: number | null
   scrapQty: number | null
+  reason: string | null
   decidedById: string | null
   createdAt: Date | null
   voidedAt: Date | null
@@ -66,6 +68,7 @@ export type QCDecisionCountAggregateOutputType = {
   decision: number
   releasedQty: number
   scrapQty: number
+  reason: number
   decidedById: number
   createdAt: number
   voidedAt: number
@@ -90,6 +93,7 @@ export type QCDecisionMinAggregateInputType = {
   decision?: true
   releasedQty?: true
   scrapQty?: true
+  reason?: true
   decidedById?: true
   createdAt?: true
   voidedAt?: true
@@ -102,6 +106,7 @@ export type QCDecisionMaxAggregateInputType = {
   decision?: true
   releasedQty?: true
   scrapQty?: true
+  reason?: true
   decidedById?: true
   createdAt?: true
   voidedAt?: true
@@ -114,6 +119,7 @@ export type QCDecisionCountAggregateInputType = {
   decision?: true
   releasedQty?: true
   scrapQty?: true
+  reason?: true
   decidedById?: true
   createdAt?: true
   voidedAt?: true
@@ -213,6 +219,7 @@ export type QCDecisionGroupByOutputType = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty: number
+  reason: string | null
   decidedById: string
   createdAt: Date
   voidedAt: Date | null
@@ -248,6 +255,7 @@ export type QCDecisionWhereInput = {
   decision?: Prisma.EnumQCDecisionTypeFilter<"QCDecision"> | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFilter<"QCDecision"> | number
   scrapQty?: Prisma.IntFilter<"QCDecision"> | number
+  reason?: Prisma.StringNullableFilter<"QCDecision"> | string | null
   decidedById?: Prisma.UuidFilter<"QCDecision"> | string
   createdAt?: Prisma.DateTimeFilter<"QCDecision"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"QCDecision"> | Date | string | null
@@ -262,6 +270,7 @@ export type QCDecisionOrderByWithRelationInput = {
   decision?: Prisma.SortOrder
   releasedQty?: Prisma.SortOrder
   scrapQty?: Prisma.SortOrder
+  reason?: Prisma.SortOrderInput | Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -279,6 +288,7 @@ export type QCDecisionWhereUniqueInput = Prisma.AtLeast<{
   decision?: Prisma.EnumQCDecisionTypeFilter<"QCDecision"> | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFilter<"QCDecision"> | number
   scrapQty?: Prisma.IntFilter<"QCDecision"> | number
+  reason?: Prisma.StringNullableFilter<"QCDecision"> | string | null
   decidedById?: Prisma.UuidFilter<"QCDecision"> | string
   createdAt?: Prisma.DateTimeFilter<"QCDecision"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"QCDecision"> | Date | string | null
@@ -293,6 +303,7 @@ export type QCDecisionOrderByWithAggregationInput = {
   decision?: Prisma.SortOrder
   releasedQty?: Prisma.SortOrder
   scrapQty?: Prisma.SortOrder
+  reason?: Prisma.SortOrderInput | Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -313,6 +324,7 @@ export type QCDecisionScalarWhereWithAggregatesInput = {
   decision?: Prisma.EnumQCDecisionTypeWithAggregatesFilter<"QCDecision"> | $Enums.QCDecisionType
   releasedQty?: Prisma.IntWithAggregatesFilter<"QCDecision"> | number
   scrapQty?: Prisma.IntWithAggregatesFilter<"QCDecision"> | number
+  reason?: Prisma.StringNullableWithAggregatesFilter<"QCDecision"> | string | null
   decidedById?: Prisma.UuidWithAggregatesFilter<"QCDecision"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"QCDecision"> | Date | string
   voidedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"QCDecision"> | Date | string | null
@@ -324,6 +336,7 @@ export type QCDecisionCreateInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   createdAt?: Date | string
   voidedAt?: Date | string | null
   voidReason?: string | null
@@ -337,6 +350,7 @@ export type QCDecisionUncheckedCreateInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   decidedById: string
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -348,6 +362,7 @@ export type QCDecisionUpdateInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -361,6 +376,7 @@ export type QCDecisionUncheckedUpdateInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -373,6 +389,7 @@ export type QCDecisionCreateManyInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   decidedById: string
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -384,6 +401,7 @@ export type QCDecisionUpdateManyMutationInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -395,6 +413,7 @@ export type QCDecisionUncheckedUpdateManyInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -422,6 +441,7 @@ export type QCDecisionCountOrderByAggregateInput = {
   decision?: Prisma.SortOrder
   releasedQty?: Prisma.SortOrder
   scrapQty?: Prisma.SortOrder
+  reason?: Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
@@ -439,6 +459,7 @@ export type QCDecisionMaxOrderByAggregateInput = {
   decision?: Prisma.SortOrder
   releasedQty?: Prisma.SortOrder
   scrapQty?: Prisma.SortOrder
+  reason?: Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
@@ -451,6 +472,7 @@ export type QCDecisionMinOrderByAggregateInput = {
   decision?: Prisma.SortOrder
   releasedQty?: Prisma.SortOrder
   scrapQty?: Prisma.SortOrder
+  reason?: Prisma.SortOrder
   decidedById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
@@ -545,6 +567,7 @@ export type QCDecisionCreateWithoutDecidedByInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   createdAt?: Date | string
   voidedAt?: Date | string | null
   voidReason?: string | null
@@ -557,6 +580,7 @@ export type QCDecisionUncheckedCreateWithoutDecidedByInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   createdAt?: Date | string
   voidedAt?: Date | string | null
   voidReason?: string | null
@@ -597,6 +621,7 @@ export type QCDecisionScalarWhereInput = {
   decision?: Prisma.EnumQCDecisionTypeFilter<"QCDecision"> | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFilter<"QCDecision"> | number
   scrapQty?: Prisma.IntFilter<"QCDecision"> | number
+  reason?: Prisma.StringNullableFilter<"QCDecision"> | string | null
   decidedById?: Prisma.UuidFilter<"QCDecision"> | string
   createdAt?: Prisma.DateTimeFilter<"QCDecision"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"QCDecision"> | Date | string | null
@@ -608,6 +633,7 @@ export type QCDecisionCreateWithoutQcRecordInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   createdAt?: Date | string
   voidedAt?: Date | string | null
   voidReason?: string | null
@@ -619,6 +645,7 @@ export type QCDecisionUncheckedCreateWithoutQcRecordInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   decidedById: string
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -646,6 +673,7 @@ export type QCDecisionUpdateWithoutQcRecordInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -657,6 +685,7 @@ export type QCDecisionUncheckedUpdateWithoutQcRecordInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -669,6 +698,7 @@ export type QCDecisionCreateManyDecidedByInput = {
   decision: $Enums.QCDecisionType
   releasedQty: number
   scrapQty?: number
+  reason?: string | null
   createdAt?: Date | string
   voidedAt?: Date | string | null
   voidReason?: string | null
@@ -679,6 +709,7 @@ export type QCDecisionUpdateWithoutDecidedByInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -691,6 +722,7 @@ export type QCDecisionUncheckedUpdateWithoutDecidedByInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -702,6 +734,7 @@ export type QCDecisionUncheckedUpdateManyWithoutDecidedByInput = {
   decision?: Prisma.EnumQCDecisionTypeFieldUpdateOperationsInput | $Enums.QCDecisionType
   releasedQty?: Prisma.IntFieldUpdateOperationsInput | number
   scrapQty?: Prisma.IntFieldUpdateOperationsInput | number
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   voidReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -715,6 +748,7 @@ export type QCDecisionSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   decision?: boolean
   releasedQty?: boolean
   scrapQty?: boolean
+  reason?: boolean
   decidedById?: boolean
   createdAt?: boolean
   voidedAt?: boolean
@@ -729,6 +763,7 @@ export type QCDecisionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   decision?: boolean
   releasedQty?: boolean
   scrapQty?: boolean
+  reason?: boolean
   decidedById?: boolean
   createdAt?: boolean
   voidedAt?: boolean
@@ -743,6 +778,7 @@ export type QCDecisionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   decision?: boolean
   releasedQty?: boolean
   scrapQty?: boolean
+  reason?: boolean
   decidedById?: boolean
   createdAt?: boolean
   voidedAt?: boolean
@@ -757,13 +793,14 @@ export type QCDecisionSelectScalar = {
   decision?: boolean
   releasedQty?: boolean
   scrapQty?: boolean
+  reason?: boolean
   decidedById?: boolean
   createdAt?: boolean
   voidedAt?: boolean
   voidReason?: boolean
 }
 
-export type QCDecisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "qcRecordId" | "decision" | "releasedQty" | "scrapQty" | "decidedById" | "createdAt" | "voidedAt" | "voidReason", ExtArgs["result"]["qCDecision"]>
+export type QCDecisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "qcRecordId" | "decision" | "releasedQty" | "scrapQty" | "reason" | "decidedById" | "createdAt" | "voidedAt" | "voidReason", ExtArgs["result"]["qCDecision"]>
 export type QCDecisionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   qcRecord?: boolean | Prisma.QCRecordDefaultArgs<ExtArgs>
   decidedBy?: boolean | Prisma.AdminUserDefaultArgs<ExtArgs>
@@ -792,6 +829,10 @@ export type $QCDecisionPayload<ExtArgs extends runtime.Types.Extensions.Internal
      * * R09F：SCRAP 决策下本记录不合格量全部报废；REWORK/PASS 为 0。
      */
     scrapQty: number
+    /**
+     * * R09F：决策原因（SCRAP 报废时必填）。
+     */
+    reason: string | null
     decidedById: string
     createdAt: Date
     /**
@@ -1229,6 +1270,7 @@ export interface QCDecisionFieldRefs {
   readonly decision: Prisma.FieldRef<"QCDecision", 'QCDecisionType'>
   readonly releasedQty: Prisma.FieldRef<"QCDecision", 'Int'>
   readonly scrapQty: Prisma.FieldRef<"QCDecision", 'Int'>
+  readonly reason: Prisma.FieldRef<"QCDecision", 'String'>
   readonly decidedById: Prisma.FieldRef<"QCDecision", 'String'>
   readonly createdAt: Prisma.FieldRef<"QCDecision", 'DateTime'>
   readonly voidedAt: Prisma.FieldRef<"QCDecision", 'DateTime'>

@@ -1,7 +1,7 @@
 # API 契约
 
 版本：0.4.0｜Base URL：`/api/v1`
-更新时间：2026-11-28
+更新时间：2026-11-30
 实现：`backend/src/routes/*.ts`；前端封装：`frontend/src/api/client.ts`
 
 ## 1. 通用规则
@@ -40,7 +40,7 @@
 ### 1.3 幂等
 
 - 需要幂等的写接口必须带 `Idempotency-Key`（8–128 位字母、数字或 `. _ : -`），否则 400 `VALIDATION_ERROR`。
-- 作用域：`(actorId, operation, key)`，有效期 24 小时。
+- 作用域：`(actorId, operation, key)`，有效期 24 小时；过期键不再重放并由后台清理任务周期性清除。
 - 同键不同请求体：409 `IDEMPOTENCY_KEY_REUSED`；首次仍在处理：409 `REQUEST_IN_PROGRESS`。
 - 已完成的请求重放：返回首次响应，HTTP 200，并带 `Idempotent-Replayed: true`。
 - 适用接口：`POST /orders`、全部订单流转接口、五类记录的撤销/修正接口（`POST /arrivals|feedbacks|qc-records|packing-records|shipment-records/:id/undo|correct`）、全部库存写接口（配件调整、成品建档、成品调整）、`POST /imports/:entity/commit` 以及生产单价开关。
@@ -78,14 +78,14 @@
 | 409 | `RECORD_ALREADY_VOIDED` / `UNDO_WINDOW_EXPIRED` / `QC_RECORD_VOIDED` | 记录已作废 / 超过 10 分钟撤销窗口 / 已作废质检不能决策 |
 | 409 | `UNDO_HAS_PRODUCTION` / `UNDO_HAS_PLATING` / `UNDO_HAS_QC` / `UNDO_HAS_CHILD_QC` / `UNDO_HAS_PACKING` / `UNDO_HAS_SHIPMENT` | R12F 下游依赖未解除，必须按依赖逆序撤销 |
 | 409 | `UNDO_EXCEPTION_REVIEWING` / `UNDO_EXCEPTION_REFERENCED` | 被待复核异常引用 / 是已解决异常的凭证 |
-| 422 | `QC_PASS_WITH_UNQUALIFIED` / `QC_NO_UNQUALIFIED` / `QC_EXCEEDS_REWORK` | PASS 带不合格 / 无不合格却返工报废 / 复检超返工量 |
+| 422 | `QC_PASS_WITH_UNQUALIFIED` / `QC_NO_UNQUALIFIED` / `QC_EXCEEDS_REWORK` / `QC_DEFECT_REASON_REQUIRED` / `QC_SCRAP_REASON_REQUIRED` | PASS 带不合格 / 无不合格却返工报废 / 复检超返工量 / 有不合格量未选原因码 / 报废决策未填原因 |
 | 422 | `EXCEPTION_NO_PRODUCTION` / `EXCEPTION_NO_PRODUCED_QTY` / `EXCEPTION_NO_QC_BASIS` / `EXCEPTION_QC_NOT_AVAILABLE` / `ORDER_PRODUCTION_MISMATCH` | 复核前置条件不满足 / 订单与生产任务不匹配 |
 | 422 | 业务码，如 `ARRIVAL_EXCEEDS_REMAINING`、`QC_QTY_MISMATCH`、`PACKING_EXCEEDS_REMAINING`、`SHIPMENT_EXCEEDS_LIMIT` | 业务规则拒绝 |
 | 422 | `IMPORT_HAS_ERRORS` / `IMPORT_DEPARTMENT_INVALID` | 预检有错误行 / 部门无效 |
 | 422 | `SUPPLIER_NOT_IN_PART_SET` | 配件配置了供应商集合，但采购选了集合外供应商 |
 | 422 | `PLATING_NOT_REQUIRED` / `PLATING_SUPPLIER_REQUIRED` / `PLATING_EXCEEDS_REMAINING` | 采购项不需电镀 / 厂商类型不对 / 超过已到货余量 |
 | 422 | `PLATING_NOT_RECEIVED` / `PLATING_QTY_INSUFFICIENT` | 未电镀收货 / 生产数量超过已收数量 |
-| 422 | `SUPPLIER_NOT_FOUND` / `PART_NOT_FOUND` / `CUSTOMER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND` / `EMPLOYEE_NOT_FOUND` | 引用了不存在或已停用的主数据 |
+| 422 | `SUPPLIER_NOT_FOUND` / `PART_NOT_FOUND` / `CUSTOMER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND` / `EMPLOYEE_NOT_FOUND` / `OWNER_INVALID` | 引用了不存在、已停用或角色不合法的主数据/负责人 |
 | 404 | `OWNER_NOT_FOUND` / `IMPORT_BATCH_NOT_FOUND` / `EXCEPTION_NOT_FOUND` | 附件层级、导入批次、异常记录不存在 |
 | 503 | `DATABASE_UNAVAILABLE` / `NOT_READY` | 数据库不可用 / 就绪检查未通过 |
 
@@ -138,9 +138,11 @@
 | 方法/路径 | 角色 | 请求 | 成功 | 拒绝 |
 | --- | --- | --- | --- | --- |
 | `GET /orders` | 登录 | `status,keyword,customerId,ownerId,page,pageSize` | 200 分页订单摘要（含 `ownerId/ownerName`） | 400 参数不合法 |
+| `GET /orders/owners` | 登录 | — | 200 可选订单负责人列表（`id/displayName/active`） | 401 |
 | `GET /orders/:id` | 登录 | — | 200 订单详情（含 `flow`、`timeline`、`allowedActions`） | 404 `ORDER_NOT_FOUND` |
-| `POST /orders` | ADMIN | `{customerId, customerContact?, dueDate, remark?, ownerId?, items:[{productName,spec,quantity,unitPrice}]}` | 201 订单详情；`ownerId` 缺省为创建人 | 422 客户停用；400 校验 |
-| `GET /orders/export.xlsx` | ADMIN | `status,keyword,customerId` | 200 xlsx 附件（≤10000 行） | 403 |
+| `GET /orders/:id/profit-snapshots` | ADMIN | — | 200 订单利润快照版本历史（按 `version desc`） | 403、404 |
+| `POST /orders` | ADMIN | `{customerId, customerContact?, externalOrderNo?, dueDate, remark?, ownerId?, items:[{productName,spec,quantity,unitPrice}]}` | 201 订单详情；`ownerId` 缺省为创建人，传入时须为启用中的 `ADMIN` | 422 客户停用 / `OWNER_INVALID`；400 校验 |
+| `GET /orders/export.xlsx` | ADMIN | `status,keyword,customerId,ownerId` | 200 xlsx 附件（≤10000 行） | 403 |
 
 订单详情结构：`summary + createdByName + items + flow + timeline`。`flow` 包含 `quantities`、`purchase`、`plating`、`production`、`qc`、`packing`、`shipping`、`profit`（非管理员为 null）。`plating` 含 `required/notApplicable/sentQty/receivedQty/outstandingQty/orders`。`qc` 含最近一轮的 `id/round/parentQcRecordId/decision`，并用 `records` 返回全部轮次（原不合格记录保留），`pendingReinspection` 给出下一轮可复检的父记录与数量。`allowedActions` 由后端按角色/状态/数量计算，前端不得自行推断。
 
@@ -153,17 +155,17 @@
 | `POST /orders/:id/productions` | ADMIN | `{departmentId, employeeId?, processName, quantity, unitPrice, dueDate?, unitPriceVisible?}` | PURCHASING 且采购全部到货、无生产任务 | 建生产任务，状态→IN_PRODUCTION | `ARRIVAL_INCOMPLETE`、`DEPARTMENT_CATEGORY_MISMATCH`、`EMPLOYEE_DEPARTMENT_MISMATCH`、`PRODUCTION_ALREADY_DISPATCHED` |
 | `POST /productions/:id/feedback` | PRODUCTION（同部门） | `{quantity}` | IN_PRODUCTION，未反馈 | 写反馈，数量 ≤ 任务量 | 403 非本部门、`FEEDBACK_EXCEEDS_TASK`、`FEEDBACK_ALREADY_RECORDED` |
 | `POST /orders/:id/qc-dispatch` | ADMIN | 空对象 | IN_PRODUCTION 且已有反馈 | 状态→PENDING_QC | `NO_PRODUCED_QTY`、`QC_ALREADY_DISPATCHED` |
-| `POST /productions/:id/qc-records` | QC | `{inspectedQty, qualifiedQty, unqualifiedQty, parentQcRecordId?}`；首检不传父记录，复检必传 | PENDING_QC；无未决策记录；首检累计未满或存在待复检返工量 | 写质检记录（`round`、`parentQcRecordId`），并自动关联同生产任务 `WAITING_QC` 异常 | `QC_QTY_MISMATCH`、`QC_EXCEEDS_PRODUCED`、`QC_DECISION_PENDING`、`QC_ALL_INSPECTED`、`QC_PARENT_NOT_FOUND`、`QC_PARENT_NOT_REWORK`、`QC_EXCEEDS_REWORK`、`QC_REWORK_COMPLETE` |
-| `POST /qc-records/:id/decision` | ADMIN | `{decision:'PASS'|'REWORK'|'SCRAP'}` | PENDING_QC 且该记录未决策 | 写决策（`releasedQty`/`scrapQty`）；已检量全部有归宿时状态→QC_DONE，否则留 PENDING_QC | `QC_ALREADY_DECIDED`、`QC_PASS_WITH_UNQUALIFIED`、`QC_NO_UNQUALIFIED` |
+| `POST /productions/:id/qc-records` | QC | `{inspectedQty, qualifiedQty, unqualifiedQty, defectReasonCode?, parentQcRecordId?}`；有不合格量时必传原因码，首检不传父记录，复检必传 | PENDING_QC；无未决策记录；首检累计未满或存在待复检返工量 | 写质检记录（`round`、`parentQcRecordId`），并自动关联同生产任务 `WAITING_QC` 异常；超阈值触发预警通知 | `QC_QTY_MISMATCH`、`QC_EXCEEDS_PRODUCED`、`QC_DECISION_PENDING`、`QC_ALL_INSPECTED`、`QC_PARENT_NOT_FOUND`、`QC_PARENT_NOT_REWORK`、`QC_EXCEEDS_REWORK`、`QC_REWORK_COMPLETE`、`QC_DEFECT_REASON_REQUIRED` |
+| `POST /qc-records/:id/decision` | ADMIN | `{decision:'PASS'|'REWORK'|'SCRAP', scrapReason?}`；`SCRAP` 必传原因 | PENDING_QC 且该记录未决策 | 写决策（`releasedQty`/`scrapQty`）；已检量全部有归宿时状态→QC_DONE，否则留 PENDING_QC | `QC_ALREADY_DECIDED`、`QC_PASS_WITH_UNQUALIFIED`、`QC_NO_UNQUALIFIED`、`QC_SCRAP_REASON_REQUIRED` |
 | `POST /orders/:id/packing-dispatch` | ADMIN | 空对象 | QC_DONE 且放行量 >0 | 状态→PACKING | `NO_RELEASED_QTY` |
 | `POST /orders/:id/packing-records` | PACKING | `{quantity}` | PACKING | 写包装记录，累计 ≤ 放行量 | `PACKING_EXCEEDS_REMAINING` |
 | `POST /orders/:id/shipping-trigger` | ADMIN | 空对象 | PACKING 且已包装 >0 | 状态→SHIPPING | `NO_PACKED_QTY` |
 | `POST /orders/:id/shipment-records` | LOGISTICS | `{quantity}` | SHIPPING | 写发货记录；累计 ≥ 订单量→COMPLETED | `SHIPMENT_EXCEEDS_LIMIT`（上限 `min(可发货剩余, 应交剩余)`） |
 | `POST /orders/:id/plating-orders` | ADMIN | `{purchaseItemId, supplierId, quantity, unitPrice}` | PURCHASING，采购项 `platingRequired=true`，厂商 `type=ELECTROPLATING` | 建电镀单，状态 PENDING | `PLATING_NOT_REQUIRED`、`PLATING_SUPPLIER_REQUIRED`、`PLATING_EXCEEDS_REMAINING` |
-| `PATCH /plating-orders/:id` | ADMIN | `{quantity?, unitPrice?}` | 仅 PENDING | 改数量/单价 | 409 `PLATING_LOCKED` |
-| `DELETE /plating-orders/:id` | ADMIN | — | 仅 PENDING | 删除电镀单 | 409 `PLATING_LOCKED` |
-| `POST /plating-orders/:id/send` | LOGISTICS | — | 仅 PENDING | PENDING→SENT，写发送人/时间 | 409 `PLATING_ALREADY_SENT` |
-| `POST /plating-orders/:id/receive` | LOGISTICS | — | 仅 SENT | SENT→RECEIVED，写收货人/时间 | 409 `PLATING_NOT_SENT` / `PLATING_ALREADY_RECEIVED` |
+| `PATCH /plating-orders/:id` | ADMIN | `{quantity?, unitPrice?}` | 订单 PURCHASING 且电镀单 PENDING | 改数量/单价 | 409 `ORDER_STATUS_CONFLICT` / `PLATING_LOCKED` |
+| `DELETE /plating-orders/:id` | ADMIN | — | 订单 PURCHASING 且电镀单 PENDING | 删除电镀单 | 409 `ORDER_STATUS_CONFLICT` / `PLATING_LOCKED` |
+| `POST /plating-orders/:id/send` | LOGISTICS | — | 订单 PURCHASING 且电镀单 PENDING | PENDING→SENT，写发送人/时间 | 409 `ORDER_STATUS_CONFLICT` / `PLATING_ALREADY_SENT` |
+| `POST /plating-orders/:id/receive` | LOGISTICS | — | 订单 PURCHASING 且电镀单 SENT | SENT→RECEIVED，写收货人/时间 | 409 `ORDER_STATUS_CONFLICT` / `PLATING_NOT_SENT` / `PLATING_ALREADY_RECEIVED` |
 | `PATCH /productions/:id/price-visibility` | ADMIN | `{visible: boolean}` | 生产任务存在 | 200 `{id,unitPriceVisible}`；写审计 | 404 `PRODUCTION_NOT_FOUND` |
 | `GET /productions/:id/price-visibility-history` | ADMIN | — | 200 开关变更历史（来自审计） | 404 |
 
@@ -185,7 +187,7 @@
 口径：
 
 - 必须带 `Idempotency-Key`；重放返回首次响应，HTTP 200，带 `Idempotent-Replayed: true`。
-- 「原操作者」按记录的 `operatorId` 判定；其他人 403 `FORBIDDEN`。管理员不受窗口与操作者限制。
+- 「原操作者」按记录的 `operatorId` 判定；其他人 403 `FORBIDDEN`。管理员不受操作者限制，但 `/undo` 仍受 10 分钟窗口限制，超时须走 `/correct` 并填写原因。
 - 作废行仍在订单详情的 `arrivals` / `qc.records` / `packing.records` / `shipping.records` 里返回，但**不参与任何数量计算**。
 - 订单状态只允许三条反向边：`COMPLETED→SHIPPING`（清 `completedAt`）、`QC_DONE→PENDING_QC`、`PENDING_QC→IN_PRODUCTION`；`PACKING`/`SHIPPING` 不因数量归零而回退。
 - 每条记录附带 `voidedAt/voidReason/voidedByName` 与 `undo{canUndo,canCorrect,undoableUntil,remainingMs}`。`canUndo` 只表达「身份 + 窗口」资格，**不代表下游依赖一定通过**；最终以服务端守卫为准，前端按返回的错误码提示。
@@ -202,7 +204,7 @@
 | `POST /inventory/products` | ADMIN | `{productName,spec,quantity?≥0,reason?}` | 201 台账 | 重复身份 → 409 `PRODUCT_ALREADY_EXISTS` |
 | `GET /inventory/logs` | 登录 | `kind=PART|PRODUCT,page,pageSize` | 200 分页流水 | 含调整前后值、原因、操作者 |
 
-库存调整接口当前不使用 `Idempotency-Key`；重复提交会重复调整，前端应在失败提示后让管理员确认再重试（已知限制，见 feature-status）。
+库存调整与成品建档均强制携带 `Idempotency-Key` 并走同事务幂等保护，重放不会重复增减库存或重复建档。
 
 ## 6. 通知、看板、异常
 

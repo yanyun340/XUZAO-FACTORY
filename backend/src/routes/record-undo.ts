@@ -12,6 +12,7 @@ import { writeAudit } from '../lib/audit.ts';
 import { isWithinUndoWindow, now, undoableUntil } from '../lib/clock.ts';
 import { recordEvent } from '../lib/events.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
+import { captureProfitSnapshot } from '../lib/profit-snapshot.ts';
 import { finish, loadOrder, lockOrder } from './flow.ts';
 
 type Tx = Prisma.TransactionClient;
@@ -430,7 +431,7 @@ async function applyVoid(
     if (!isAdmin && record.operatorId !== auth.user.id) {
       throw Errors.forbidden(`只能撤销自己录入的${adapter.label}记录`);
     }
-    if (!isAdmin && !isWithinUndoWindow(record.createdAt)) {
+    if (!isWithinUndoWindow(record.createdAt)) {
       throw Errors.conflict(
         'UNDO_WINDOW_EXPIRED',
         '已超过 10 分钟撤销窗口，请由管理员修正',
@@ -446,6 +447,15 @@ async function applyVoid(
 
   await adapter.voidRecord(tx, record, { actorId: auth.user.id, reason: voidReason });
   const status = await recomputeStatus(tx, record.orderId);
+  // R15F：生产反馈撤销/修正会影响生产成本，同事务留存新版本利润快照。
+  if (adapter.kind === 'feedback') {
+    await captureProfitSnapshot(
+      tx,
+      record.orderId,
+      mode === 'undo' ? 'FEEDBACK_UNDONE' : 'FEEDBACK_CORRECTED',
+      auth.user.id,
+    );
+  }
   const order = await tx.order.findUniqueOrThrow({
     where: { id: record.orderId },
     select: { orderNo: true },

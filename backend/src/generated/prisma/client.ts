@@ -195,6 +195,11 @@ export type ImportBatch = Prisma.ImportBatchModel
  */
 export type TimelineEvent = Prisma.TimelineEventModel
 /**
+ * Model OrderProfitSnapshot
+ * * R15F：订单利润快照与版本标识；每次影响成本/收入的写操作自动留存一条新版本。
+ */
+export type OrderProfitSnapshot = Prisma.OrderProfitSnapshotModel
+/**
  * Model IdempotencyRequest
  * 
  */

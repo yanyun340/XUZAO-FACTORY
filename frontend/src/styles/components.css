@@ -277,11 +277,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 }
 
 .select-wrap__label {
   font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

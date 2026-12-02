@@ -354,6 +354,7 @@ describe('订单主链（M 闭环）', () => {
       inspectedQty: 100,
       qualifiedQty: 90,
       unqualifiedQty: 10,
+      defectReasonCode: 'DIMENSION_ERROR',
     });
     expect(initial.status).toBe(201);
     const initialId = initial.body.data.flow.qc.id as string;
@@ -417,12 +418,13 @@ describe('订单主链（M 闭环）', () => {
       inspectedQty: 100,
       qualifiedQty: 95,
       unqualifiedQty: 5,
+      defectReasonCode: 'MATERIAL_DEFECT',
     });
     expect(initial.status).toBe(201);
     const scrap = await admin(
       'POST',
       `/api/v1/qc-records/${initial.body.data.flow.qc.id}/decision`,
-      { decision: 'SCRAP' },
+      { decision: 'SCRAP', reason: '材质裂纹无法返修' },
     );
     expect(scrap.status).toBe(201);
     expect(scrap.body.data.status).toBe('QC_DONE');

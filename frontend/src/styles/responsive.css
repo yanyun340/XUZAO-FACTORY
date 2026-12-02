@@ -333,7 +333,20 @@
   }
 
   .filter-bar__right {
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .select-wrap {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .select-wrap .select {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
   }
 
   .pager {

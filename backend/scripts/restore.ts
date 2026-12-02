@@ -9,8 +9,10 @@
  *   2. 目标库不能等于 DATABASE_URL 指向的库；
  *   3. 目标库若已有数据，默认拒绝，必须显式加 --force 才会清空（仅限隔离库）。
  */
+import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -169,11 +171,15 @@ async function ensureDatabaseExists(targetUrl: string, name: string): Promise<bo
 }
 
 function runMigrations(targetUrl: string): void {
-  const result = spawnSync('npx', ['prisma', 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'], {
-    env: { ...process.env, DATABASE_URL: targetUrl },
-    stdio: 'inherit',
-    shell: true,
-  });
+  const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
+  const result = spawnSync(
+    process.execPath,
+    [prismaCli, 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'],
+    {
+      env: { ...process.env, DATABASE_URL: targetUrl },
+      stdio: 'inherit',
+    },
+  );
   if (result.status !== 0) {
     throw new Error('prisma migrate deploy 失败');
   }

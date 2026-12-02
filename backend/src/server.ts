@@ -1,13 +1,18 @@
 import { buildApp } from './app.ts';
 import { config } from './config.ts';
 import { disconnectDatabase } from './db.ts';
-import { startAttachmentCleanupJob, startDueDateReminderJob } from './jobs/scheduler.ts';
+import {
+  startAttachmentCleanupJob,
+  startDueDateReminderJob,
+  startIdempotencyCleanupJob,
+} from './jobs/scheduler.ts';
 
 const app = buildApp();
 
 let shuttingDown = false;
 let stopDueReminders: (() => void) | null = null;
 let stopAttachmentCleanup: (() => void) | null = null;
+let stopIdempotencyCleanup: (() => void) | null = null;
 
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
@@ -17,6 +22,7 @@ async function shutdown(signal: string): Promise<void> {
   try {
     stopDueReminders?.();
     stopAttachmentCleanup?.();
+    stopIdempotencyCleanup?.();
     await app.close();
     await disconnectDatabase();
     process.exit(0);
@@ -51,4 +57,5 @@ try {
 if (!config.isTest) {
   stopDueReminders = startDueDateReminderJob(app.log);
   stopAttachmentCleanup = startAttachmentCleanupJob(app.log);
+  stopIdempotencyCleanup = startIdempotencyCleanupJob(app.log);
 }

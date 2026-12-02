@@ -376,6 +376,18 @@ export function OrderDetailPage() {
                 <dt>订单号</dt>
                 <dd className="mono">{order.orderNo}</dd>
               </div>
+              {order.externalOrderNo ? (
+                <div>
+                  <dt>外部单号</dt>
+                  <dd className="mono">{order.externalOrderNo}</dd>
+                </div>
+              ) : null}
+              {order.ownerName ? (
+                <div>
+                  <dt>负责人</dt>
+                  <dd>{order.ownerName}</dd>
+                </div>
+              ) : null}
             </dl>
           </div>
 

@@ -11,6 +11,7 @@ import { writeAudit } from '../lib/audit.ts';
 import { now } from '../lib/clock.ts';
 import { replayHeaders, runIdempotent } from '../lib/idempotency.ts';
 import { ensureProductInventories } from '../lib/inventory.ts';
+import { captureProfitSnapshot } from '../lib/profit-snapshot.ts';
 import { nextSequence } from '../lib/sequence.ts';
 import { isDateOnly, parseDateOnly, shanghaiDateKey } from '../lib/time.ts';
 
@@ -26,6 +27,8 @@ const orderItemSchema = z.object({
 const createOrderSchema = z.object({
   customerId: z.string().uuid('客户 ID 不合法'),
   customerContact: z.string().trim().max(50).optional(),
+  /** R03F：人工外部单号，仅展示与搜索，不代替内部关联。 */
+  externalOrderNo: z.string().trim().max(60, '外部单号最多 60 个字符').optional(),
   dueDate: z.string().refine(isDateOnly, '交期必须是 YYYY-MM-DD 格式的有效日期'),
   remark: z.string().trim().max(500).optional(),
   /** 不填时默认创建人自己负责，和后端回填口径一致。 */
@@ -53,6 +56,24 @@ async function nextOrderNo(tx: Parameters<typeof nextSequence>[0]): Promise<stri
 }
 
 export async function orderRoutes(app: FastifyInstance): Promise<void> {
+  /** R03F：订单负责人下拉选项（所有登录用户可查，仅返回 id 与显示名，不暴露账号管理字段）。 */
+  app.get('/api/v1/orders/owners', { preHandler: authenticate }, async (_request, reply) => {
+    const owners = await prisma.adminUser.findMany({
+      where: {
+        OR: [
+          { role: 'ADMIN', active: true },
+          { ordersOwned: { some: {} } },
+        ],
+      },
+      select: { id: true, displayName: true, active: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return ok(
+      reply,
+      owners.map((row) => ({ id: row.id, displayName: row.displayName, active: row.active })),
+    );
+  });
+
   app.get('/api/v1/orders', { preHandler: authenticate }, async (request, reply) => {
     const auth = authContext(request);
     const query = listQuerySchema.parse(request.query);
@@ -75,6 +96,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
         ? {
             OR: [
               { orderNo: { contains: query.keyword, mode: 'insensitive' as const } },
+              { externalOrderNo: { contains: query.keyword, mode: 'insensitive' as const } },
               { customerName: { contains: query.keyword, mode: 'insensitive' as const } },
               {
                 items: {
@@ -139,6 +161,41 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     );
   });
 
+  /** R15F：订单利润快照版本历史（仅管理员可见，非管理员 403）。 */
+  app.get(
+    '/api/v1/orders/:id/profit-snapshots',
+    { preHandler: [authenticate, requireAdmin] },
+    async (request, reply) => {
+      const { id } = idParamSchema.parse(request.params);
+      const exists = await prisma.order.findUnique({ where: { id }, select: { id: true } });
+      if (!exists) throw Errors.notFound('订单不存在', 'ORDER_NOT_FOUND');
+
+      const snapshots = await prisma.orderProfitSnapshot.findMany({
+        where: { orderId: id },
+        orderBy: { version: 'desc' },
+        include: { actor: { select: { displayName: true } } },
+      });
+
+      return ok(
+        reply,
+        snapshots.map((row) => ({
+          id: row.id,
+          version: row.version,
+          formulaVersion: row.formulaVersion,
+          triggerEvent: row.triggerEvent,
+          sales: row.sales.toFixed(2),
+          purchaseCost: row.purchaseCost.toFixed(2),
+          productionCost: row.productionCost.toFixed(2),
+          platingCost: row.platingCost.toFixed(2),
+          profit: row.profit.toFixed(2),
+          marginPercent: row.marginPercent.toFixed(2),
+          actorName: row.actor.displayName,
+          createdAt: row.createdAt.toISOString(),
+        })),
+      );
+    },
+  );
+
   app.post(
     '/api/v1/orders',
     { preHandler: [authenticate, requireAdmin] },
@@ -157,11 +214,25 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
             throw Errors.business('客户不存在或已停用', 'CUSTOMER_NOT_FOUND');
           }
 
+          let ownerId = auth.user.id;
+          if (body.ownerId) {
+            const owner = await tx.adminUser.findUnique({
+              where: { id: body.ownerId },
+              select: { id: true, active: true, role: true },
+            });
+            if (!owner || !owner.active || owner.role !== 'ADMIN') {
+              throw Errors.business('指定的订单负责人不存在、已停用或非管理员', 'OWNER_INVALID');
+            }
+            ownerId = owner.id;
+          }
+
           const orderNo = await nextOrderNo(tx);
 
+          const externalOrderNo = body.externalOrderNo ? body.externalOrderNo : null;
           const order = await tx.order.create({
             data: {
               orderNo,
+              externalOrderNo,
               customerId: customer.id,
               customerName: customer.name,
               customerContact: body.customerContact ?? customer.contact,
@@ -169,7 +240,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
               remark: body.remark,
               status: 'PENDING_PURCHASE',
               createdById: auth.user.id,
-              ownerId: body.ownerId ?? auth.user.id,
+              ownerId,
               items: {
                 create: body.items.map((item) => ({
                   productName: item.productName,
@@ -188,6 +259,9 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
           // 订单产品登记进商品库存台账（数量保持 0），保证库存页可查
           await ensureProductInventories(tx, body.items);
 
+          // R15F：建单即留存 v1 利润快照。
+          await captureProfitSnapshot(tx, order.id, 'ORDER_CREATED', auth.user.id);
+
           await tx.timelineEvent.create({
             data: {
               orderId: order.id,
@@ -195,6 +269,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
               actorId: auth.user.id,
               payload: {
                 orderNo: order.orderNo,
+                externalOrderNo: order.externalOrderNo,
                 itemCount: order.items.length,
                 totalQuantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
               },
@@ -209,7 +284,9 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
             resourceId: order.id,
             after: {
               orderNo: order.orderNo,
+              externalOrderNo: order.externalOrderNo,
               customerId: order.customerId,
+              ownerId: order.ownerId,
               status: order.status,
               itemCount: order.items.length,
             },

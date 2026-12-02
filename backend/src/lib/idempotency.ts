@@ -48,8 +48,8 @@ export async function runIdempotent<T>(
   const key = normaliseKey(options.key);
   const hash = requestHash(options.body);
 
-  try {
-    const outcome = await prisma.$transaction(
+  const execute = () =>
+    prisma.$transaction(
       async (tx) => {
         const record = await tx.idempotencyRequest.create({
           data: {
@@ -78,40 +78,61 @@ export async function runIdempotent<T>(
       { timeout: 15_000 },
     );
 
-    return outcome;
-  } catch (error) {
-    if (!isPrismaError(error, 'P2002')) throw error;
+  let retriedExpired = false;
+  while (true) {
+    try {
+      return await execute();
+    } catch (error) {
+      if (!isPrismaError(error, 'P2002')) throw error;
 
-    const existing = await prisma.idempotencyRequest.findUnique({
-      where: {
-        actorId_operation_key: {
-          actorId: options.actorId,
-          operation: options.operation,
-          key,
+      const existing = await prisma.idempotencyRequest.findUnique({
+        where: {
+          actorId_operation_key: {
+            actorId: options.actorId,
+            operation: options.operation,
+            key,
+          },
         },
-      },
-    });
+      });
 
-    // 不是幂等键冲突，而是业务写入里的其他唯一约束冲突：原样抛出。
-    if (!existing) throw error;
+      // 不是幂等键冲突，而是业务写入里的其他唯一约束冲突：原样抛出。
+      if (!existing) throw error;
 
-    if (existing.requestHash !== hash) {
-      throw Errors.conflict(
-        'IDEMPOTENCY_KEY_REUSED',
-        '该 Idempotency-Key 已用于不同的请求内容，请换一个新的键',
-      );
+      const now = new Date();
+      if (existing.expiresAt <= now && !retriedExpired) {
+        retriedExpired = true;
+        await prisma.idempotencyRequest.deleteMany({
+          where: { id: existing.id, expiresAt: { lte: now } },
+        });
+        continue;
+      }
+
+      if (existing.requestHash !== hash) {
+        throw Errors.conflict(
+          'IDEMPOTENCY_KEY_REUSED',
+          '该 Idempotency-Key 已用于不同的请求内容，请换一个新的键',
+        );
+      }
+
+      if (existing.status === 'COMPLETED') {
+        return {
+          status: 200,
+          data: existing.responseJson as T,
+          replayed: true,
+        };
+      }
+
+      throw Errors.conflict('REQUEST_IN_PROGRESS', '相同请求正在处理中，请稍后重试');
     }
-
-    if (existing.status === 'COMPLETED') {
-      return {
-        status: 200,
-        data: existing.responseJson as T,
-        replayed: true,
-      };
-    }
-
-    throw Errors.conflict('REQUEST_IN_PROGRESS', '相同请求正在处理中，请稍后重试');
   }
+}
+
+/** 清理已过期的幂等键记录，供定时任务周期性调用。 */
+export async function cleanupExpiredIdempotencyKeys(now = new Date()): Promise<{ removed: number }> {
+  const result = await prisma.idempotencyRequest.deleteMany({
+    where: { expiresAt: { lte: now } },
+  });
+  return { removed: result.count };
 }
 
 export function replayHeaders(replayed: boolean): Record<string, string> {

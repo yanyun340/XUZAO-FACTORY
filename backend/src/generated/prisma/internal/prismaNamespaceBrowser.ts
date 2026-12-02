@@ -81,6 +81,7 @@ export const ModelName = {
   TabletException: 'TabletException',
   ImportBatch: 'ImportBatch',
   TimelineEvent: 'TimelineEvent',
+  OrderProfitSnapshot: 'OrderProfitSnapshot',
   IdempotencyRequest: 'IdempotencyRequest',
   SequenceCounter: 'SequenceCounter'
 } as const
@@ -225,6 +226,7 @@ export type PartScalarFieldEnum = (typeof PartScalarFieldEnum)[keyof typeof Part
 export const OrderScalarFieldEnum = {
   id: 'id',
   orderNo: 'orderNo',
+  externalOrderNo: 'externalOrderNo',
   customerId: 'customerId',
   customerName: 'customerName',
   customerContact: 'customerContact',
@@ -354,6 +356,10 @@ export const QCRecordScalarFieldEnum = {
   inspectedQty: 'inspectedQty',
   qualifiedQty: 'qualifiedQty',
   unqualifiedQty: 'unqualifiedQty',
+  defectRatePercent: 'defectRatePercent',
+  exceedsThreshold: 'exceedsThreshold',
+  defectReasonCode: 'defectReasonCode',
+  defectReasonNote: 'defectReasonNote',
   round: 'round',
   parentQcRecordId: 'parentQcRecordId',
   operatorId: 'operatorId',
@@ -372,6 +378,7 @@ export const QCDecisionScalarFieldEnum = {
   decision: 'decision',
   releasedQty: 'releasedQty',
   scrapQty: 'scrapQty',
+  reason: 'reason',
   decidedById: 'decidedById',
   createdAt: 'createdAt',
   voidedAt: 'voidedAt',
@@ -548,6 +555,25 @@ export const TimelineEventScalarFieldEnum = {
 } as const
 
 export type TimelineEventScalarFieldEnum = (typeof TimelineEventScalarFieldEnum)[keyof typeof TimelineEventScalarFieldEnum]
+
+
+export const OrderProfitSnapshotScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  version: 'version',
+  formulaVersion: 'formulaVersion',
+  triggerEvent: 'triggerEvent',
+  sales: 'sales',
+  purchaseCost: 'purchaseCost',
+  productionCost: 'productionCost',
+  platingCost: 'platingCost',
+  profit: 'profit',
+  marginPercent: 'marginPercent',
+  actorId: 'actorId',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderProfitSnapshotScalarFieldEnum = (typeof OrderProfitSnapshotScalarFieldEnum)[keyof typeof OrderProfitSnapshotScalarFieldEnum]
 
 
 export const IdempotencyRequestScalarFieldEnum = {

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { Client } from 'pg';
 
 /**
@@ -15,11 +16,15 @@ export default async function setup(): Promise<void> {
     throw new Error(`测试库名称必须包含 test，当前为 "${name}"`);
   }
 
-  execFileSync('npx', ['prisma', 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'], {
-    env: { ...process.env, DATABASE_URL: url },
-    stdio: 'inherit',
-    shell: true,
-  });
+  const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
+  execFileSync(
+    process.execPath,
+    [prismaCli, 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'],
+    {
+      env: { ...process.env, DATABASE_URL: url },
+      stdio: 'inherit',
+    },
+  );
 
   const client = new Client({ connectionString: url });
   await client.connect();

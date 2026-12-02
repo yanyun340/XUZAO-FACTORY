@@ -1275,6 +1275,7 @@ body:has(.boot) {
 
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -1330,8 +1331,10 @@ body:has(.boot) {
 
 .filter-bar__right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  max-width: 100%;
 }
 
 .icon-btn {

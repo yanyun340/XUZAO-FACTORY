@@ -30,6 +30,7 @@ export type QCRecordAvgAggregateOutputType = {
   inspectedQty: number | null
   qualifiedQty: number | null
   unqualifiedQty: number | null
+  defectRatePercent: runtime.Decimal | null
   round: number | null
 }
 
@@ -37,6 +38,7 @@ export type QCRecordSumAggregateOutputType = {
   inspectedQty: number | null
   qualifiedQty: number | null
   unqualifiedQty: number | null
+  defectRatePercent: runtime.Decimal | null
   round: number | null
 }
 
@@ -46,6 +48,10 @@ export type QCRecordMinAggregateOutputType = {
   inspectedQty: number | null
   qualifiedQty: number | null
   unqualifiedQty: number | null
+  defectRatePercent: runtime.Decimal | null
+  exceedsThreshold: boolean | null
+  defectReasonCode: string | null
+  defectReasonNote: string | null
   round: number | null
   parentQcRecordId: string | null
   operatorId: string | null
@@ -61,6 +67,10 @@ export type QCRecordMaxAggregateOutputType = {
   inspectedQty: number | null
   qualifiedQty: number | null
   unqualifiedQty: number | null
+  defectRatePercent: runtime.Decimal | null
+  exceedsThreshold: boolean | null
+  defectReasonCode: string | null
+  defectReasonNote: string | null
   round: number | null
   parentQcRecordId: string | null
   operatorId: string | null
@@ -76,6 +86,10 @@ export type QCRecordCountAggregateOutputType = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent: number
+  exceedsThreshold: number
+  defectReasonCode: number
+  defectReasonNote: number
   round: number
   parentQcRecordId: number
   operatorId: number
@@ -91,6 +105,7 @@ export type QCRecordAvgAggregateInputType = {
   inspectedQty?: true
   qualifiedQty?: true
   unqualifiedQty?: true
+  defectRatePercent?: true
   round?: true
 }
 
@@ -98,6 +113,7 @@ export type QCRecordSumAggregateInputType = {
   inspectedQty?: true
   qualifiedQty?: true
   unqualifiedQty?: true
+  defectRatePercent?: true
   round?: true
 }
 
@@ -107,6 +123,10 @@ export type QCRecordMinAggregateInputType = {
   inspectedQty?: true
   qualifiedQty?: true
   unqualifiedQty?: true
+  defectRatePercent?: true
+  exceedsThreshold?: true
+  defectReasonCode?: true
+  defectReasonNote?: true
   round?: true
   parentQcRecordId?: true
   operatorId?: true
@@ -122,6 +142,10 @@ export type QCRecordMaxAggregateInputType = {
   inspectedQty?: true
   qualifiedQty?: true
   unqualifiedQty?: true
+  defectRatePercent?: true
+  exceedsThreshold?: true
+  defectReasonCode?: true
+  defectReasonNote?: true
   round?: true
   parentQcRecordId?: true
   operatorId?: true
@@ -137,6 +161,10 @@ export type QCRecordCountAggregateInputType = {
   inspectedQty?: true
   qualifiedQty?: true
   unqualifiedQty?: true
+  defectRatePercent?: true
+  exceedsThreshold?: true
+  defectReasonCode?: true
+  defectReasonNote?: true
   round?: true
   parentQcRecordId?: true
   operatorId?: true
@@ -239,6 +267,10 @@ export type QCRecordGroupByOutputType = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent: runtime.Decimal
+  exceedsThreshold: boolean
+  defectReasonCode: string | null
+  defectReasonNote: string | null
   round: number
   parentQcRecordId: string | null
   operatorId: string
@@ -277,6 +309,10 @@ export type QCRecordWhereInput = {
   inspectedQty?: Prisma.IntFilter<"QCRecord"> | number
   qualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
   unqualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
+  defectRatePercent?: Prisma.DecimalFilter<"QCRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFilter<"QCRecord"> | boolean
+  defectReasonCode?: Prisma.StringNullableFilter<"QCRecord"> | string | null
+  defectReasonNote?: Prisma.StringNullableFilter<"QCRecord"> | string | null
   round?: Prisma.IntFilter<"QCRecord"> | number
   parentQcRecordId?: Prisma.UuidNullableFilter<"QCRecord"> | string | null
   operatorId?: Prisma.UuidFilter<"QCRecord"> | string
@@ -299,6 +335,10 @@ export type QCRecordOrderByWithRelationInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
+  exceedsThreshold?: Prisma.SortOrder
+  defectReasonCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  defectReasonNote?: Prisma.SortOrderInput | Prisma.SortOrder
   round?: Prisma.SortOrder
   parentQcRecordId?: Prisma.SortOrderInput | Prisma.SortOrder
   operatorId?: Prisma.SortOrder
@@ -324,6 +364,10 @@ export type QCRecordWhereUniqueInput = Prisma.AtLeast<{
   inspectedQty?: Prisma.IntFilter<"QCRecord"> | number
   qualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
   unqualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
+  defectRatePercent?: Prisma.DecimalFilter<"QCRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFilter<"QCRecord"> | boolean
+  defectReasonCode?: Prisma.StringNullableFilter<"QCRecord"> | string | null
+  defectReasonNote?: Prisma.StringNullableFilter<"QCRecord"> | string | null
   round?: Prisma.IntFilter<"QCRecord"> | number
   parentQcRecordId?: Prisma.UuidNullableFilter<"QCRecord"> | string | null
   operatorId?: Prisma.UuidFilter<"QCRecord"> | string
@@ -346,6 +390,10 @@ export type QCRecordOrderByWithAggregationInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
+  exceedsThreshold?: Prisma.SortOrder
+  defectReasonCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  defectReasonNote?: Prisma.SortOrderInput | Prisma.SortOrder
   round?: Prisma.SortOrder
   parentQcRecordId?: Prisma.SortOrderInput | Prisma.SortOrder
   operatorId?: Prisma.SortOrder
@@ -369,6 +417,10 @@ export type QCRecordScalarWhereWithAggregatesInput = {
   inspectedQty?: Prisma.IntWithAggregatesFilter<"QCRecord"> | number
   qualifiedQty?: Prisma.IntWithAggregatesFilter<"QCRecord"> | number
   unqualifiedQty?: Prisma.IntWithAggregatesFilter<"QCRecord"> | number
+  defectRatePercent?: Prisma.DecimalWithAggregatesFilter<"QCRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolWithAggregatesFilter<"QCRecord"> | boolean
+  defectReasonCode?: Prisma.StringNullableWithAggregatesFilter<"QCRecord"> | string | null
+  defectReasonNote?: Prisma.StringNullableWithAggregatesFilter<"QCRecord"> | string | null
   round?: Prisma.IntWithAggregatesFilter<"QCRecord"> | number
   parentQcRecordId?: Prisma.UuidNullableWithAggregatesFilter<"QCRecord"> | string | null
   operatorId?: Prisma.UuidWithAggregatesFilter<"QCRecord"> | string
@@ -383,6 +435,10 @@ export type QCRecordCreateInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -402,6 +458,10 @@ export type QCRecordUncheckedCreateInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -419,6 +479,10 @@ export type QCRecordUpdateInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -438,6 +502,10 @@ export type QCRecordUncheckedUpdateInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -456,6 +524,10 @@ export type QCRecordCreateManyInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -470,6 +542,10 @@ export type QCRecordUpdateManyMutationInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -482,6 +558,10 @@ export type QCRecordUncheckedUpdateManyInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -512,6 +592,10 @@ export type QCRecordCountOrderByAggregateInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
+  exceedsThreshold?: Prisma.SortOrder
+  defectReasonCode?: Prisma.SortOrder
+  defectReasonNote?: Prisma.SortOrder
   round?: Prisma.SortOrder
   parentQcRecordId?: Prisma.SortOrder
   operatorId?: Prisma.SortOrder
@@ -525,6 +609,7 @@ export type QCRecordAvgOrderByAggregateInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
   round?: Prisma.SortOrder
 }
 
@@ -534,6 +619,10 @@ export type QCRecordMaxOrderByAggregateInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
+  exceedsThreshold?: Prisma.SortOrder
+  defectReasonCode?: Prisma.SortOrder
+  defectReasonNote?: Prisma.SortOrder
   round?: Prisma.SortOrder
   parentQcRecordId?: Prisma.SortOrder
   operatorId?: Prisma.SortOrder
@@ -549,6 +638,10 @@ export type QCRecordMinOrderByAggregateInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
+  exceedsThreshold?: Prisma.SortOrder
+  defectReasonCode?: Prisma.SortOrder
+  defectReasonNote?: Prisma.SortOrder
   round?: Prisma.SortOrder
   parentQcRecordId?: Prisma.SortOrder
   operatorId?: Prisma.SortOrder
@@ -562,6 +655,7 @@ export type QCRecordSumOrderByAggregateInput = {
   inspectedQty?: Prisma.SortOrder
   qualifiedQty?: Prisma.SortOrder
   unqualifiedQty?: Prisma.SortOrder
+  defectRatePercent?: Prisma.SortOrder
   round?: Prisma.SortOrder
 }
 
@@ -789,6 +883,10 @@ export type QCRecordCreateWithoutOperatorInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -807,6 +905,10 @@ export type QCRecordUncheckedCreateWithoutOperatorInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   createdAt?: Date | string
@@ -833,6 +935,10 @@ export type QCRecordCreateWithoutVoidedByInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -851,6 +957,10 @@ export type QCRecordUncheckedCreateWithoutVoidedByInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -897,6 +1007,10 @@ export type QCRecordScalarWhereInput = {
   inspectedQty?: Prisma.IntFilter<"QCRecord"> | number
   qualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
   unqualifiedQty?: Prisma.IntFilter<"QCRecord"> | number
+  defectRatePercent?: Prisma.DecimalFilter<"QCRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFilter<"QCRecord"> | boolean
+  defectReasonCode?: Prisma.StringNullableFilter<"QCRecord"> | string | null
+  defectReasonNote?: Prisma.StringNullableFilter<"QCRecord"> | string | null
   round?: Prisma.IntFilter<"QCRecord"> | number
   parentQcRecordId?: Prisma.UuidNullableFilter<"QCRecord"> | string | null
   operatorId?: Prisma.UuidFilter<"QCRecord"> | string
@@ -927,6 +1041,10 @@ export type QCRecordCreateWithoutProductionOrderInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -944,6 +1062,10 @@ export type QCRecordUncheckedCreateWithoutProductionOrderInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -987,6 +1109,10 @@ export type QCRecordCreateWithoutReinspectionsInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -1005,6 +1131,10 @@ export type QCRecordUncheckedCreateWithoutReinspectionsInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -1026,6 +1156,10 @@ export type QCRecordCreateWithoutParentQcRecordInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -1044,6 +1178,10 @@ export type QCRecordUncheckedCreateWithoutParentQcRecordInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   operatorId: string
   createdAt?: Date | string
@@ -1081,6 +1219,10 @@ export type QCRecordUpdateWithoutReinspectionsInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1099,6 +1241,10 @@ export type QCRecordUncheckedUpdateWithoutReinspectionsInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1131,6 +1277,10 @@ export type QCRecordCreateWithoutDecisionInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -1149,6 +1299,10 @@ export type QCRecordUncheckedCreateWithoutDecisionInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -1181,6 +1335,10 @@ export type QCRecordUpdateWithoutDecisionInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1199,6 +1357,10 @@ export type QCRecordUncheckedUpdateWithoutDecisionInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1215,6 +1377,10 @@ export type QCRecordCreateWithoutExceptionInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   createdAt?: Date | string
   voidedAt?: Date | string | null
@@ -1233,6 +1399,10 @@ export type QCRecordUncheckedCreateWithoutExceptionInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -1265,6 +1435,10 @@ export type QCRecordUpdateWithoutExceptionInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1283,6 +1457,10 @@ export type QCRecordUncheckedUpdateWithoutExceptionInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1300,6 +1478,10 @@ export type QCRecordCreateManyOperatorInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   createdAt?: Date | string
@@ -1314,6 +1496,10 @@ export type QCRecordCreateManyVoidedByInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -1327,6 +1513,10 @@ export type QCRecordUpdateWithoutOperatorInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1345,6 +1535,10 @@ export type QCRecordUncheckedUpdateWithoutOperatorInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1362,6 +1556,10 @@ export type QCRecordUncheckedUpdateManyWithoutOperatorInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1375,6 +1573,10 @@ export type QCRecordUpdateWithoutVoidedByInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1393,6 +1595,10 @@ export type QCRecordUncheckedUpdateWithoutVoidedByInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1410,6 +1616,10 @@ export type QCRecordUncheckedUpdateManyWithoutVoidedByInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1423,6 +1633,10 @@ export type QCRecordCreateManyProductionOrderInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   parentQcRecordId?: string | null
   operatorId: string
@@ -1437,6 +1651,10 @@ export type QCRecordUpdateWithoutProductionOrderInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1454,6 +1672,10 @@ export type QCRecordUncheckedUpdateWithoutProductionOrderInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1471,6 +1693,10 @@ export type QCRecordUncheckedUpdateManyWithoutProductionOrderInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   parentQcRecordId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1486,6 +1712,10 @@ export type QCRecordCreateManyParentQcRecordInput = {
   inspectedQty: number
   qualifiedQty: number
   unqualifiedQty: number
+  defectRatePercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: boolean
+  defectReasonCode?: string | null
+  defectReasonNote?: string | null
   round?: number
   operatorId: string
   createdAt?: Date | string
@@ -1499,6 +1729,10 @@ export type QCRecordUpdateWithoutParentQcRecordInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1517,6 +1751,10 @@ export type QCRecordUncheckedUpdateWithoutParentQcRecordInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1534,6 +1772,10 @@ export type QCRecordUncheckedUpdateManyWithoutParentQcRecordInput = {
   inspectedQty?: Prisma.IntFieldUpdateOperationsInput | number
   qualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
   unqualifiedQty?: Prisma.IntFieldUpdateOperationsInput | number
+  defectRatePercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exceedsThreshold?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defectReasonCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defectReasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   round?: Prisma.IntFieldUpdateOperationsInput | number
   operatorId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1579,6 +1821,10 @@ export type QCRecordSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   inspectedQty?: boolean
   qualifiedQty?: boolean
   unqualifiedQty?: boolean
+  defectRatePercent?: boolean
+  exceedsThreshold?: boolean
+  defectReasonCode?: boolean
+  defectReasonNote?: boolean
   round?: boolean
   parentQcRecordId?: boolean
   operatorId?: boolean
@@ -1602,6 +1848,10 @@ export type QCRecordSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   inspectedQty?: boolean
   qualifiedQty?: boolean
   unqualifiedQty?: boolean
+  defectRatePercent?: boolean
+  exceedsThreshold?: boolean
+  defectReasonCode?: boolean
+  defectReasonNote?: boolean
   round?: boolean
   parentQcRecordId?: boolean
   operatorId?: boolean
@@ -1621,6 +1871,10 @@ export type QCRecordSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   inspectedQty?: boolean
   qualifiedQty?: boolean
   unqualifiedQty?: boolean
+  defectRatePercent?: boolean
+  exceedsThreshold?: boolean
+  defectReasonCode?: boolean
+  defectReasonNote?: boolean
   round?: boolean
   parentQcRecordId?: boolean
   operatorId?: boolean
@@ -1640,6 +1894,10 @@ export type QCRecordSelectScalar = {
   inspectedQty?: boolean
   qualifiedQty?: boolean
   unqualifiedQty?: boolean
+  defectRatePercent?: boolean
+  exceedsThreshold?: boolean
+  defectReasonCode?: boolean
+  defectReasonNote?: boolean
   round?: boolean
   parentQcRecordId?: boolean
   operatorId?: boolean
@@ -1649,7 +1907,7 @@ export type QCRecordSelectScalar = {
   voidReason?: boolean
 }
 
-export type QCRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productionOrderId" | "inspectedQty" | "qualifiedQty" | "unqualifiedQty" | "round" | "parentQcRecordId" | "operatorId" | "createdAt" | "voidedAt" | "voidedById" | "voidReason", ExtArgs["result"]["qCRecord"]>
+export type QCRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productionOrderId" | "inspectedQty" | "qualifiedQty" | "unqualifiedQty" | "defectRatePercent" | "exceedsThreshold" | "defectReasonCode" | "defectReasonNote" | "round" | "parentQcRecordId" | "operatorId" | "createdAt" | "voidedAt" | "voidedById" | "voidReason", ExtArgs["result"]["qCRecord"]>
 export type QCRecordInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   productionOrder?: boolean | Prisma.ProductionOrderDefaultArgs<ExtArgs>
   parentQcRecord?: boolean | Prisma.QCRecord$parentQcRecordArgs<ExtArgs>
@@ -1690,6 +1948,22 @@ export type $QCRecordPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     inspectedQty: number
     qualifiedQty: number
     unqualifiedQty: number
+    /**
+     * * R09F：不合格率百分比（unqualifiedQty / inspectedQty * 100，保留两位小数）。
+     */
+    defectRatePercent: runtime.Decimal
+    /**
+     * * R09F：是否严格大于配置的不合格率阈值（等于阈值不算超阈）。
+     */
+    exceedsThreshold: boolean
+    /**
+     * * R09F：不合格原因码（存在不合格量时必填）。
+     */
+    defectReasonCode: string | null
+    /**
+     * * R09F：不合格原因补充说明。
+     */
+    defectReasonNote: string | null
     /**
      * * R09F：1 = 首次检验，>1 = 对上一轮返工量的复检。
      */
@@ -2138,6 +2412,10 @@ export interface QCRecordFieldRefs {
   readonly inspectedQty: Prisma.FieldRef<"QCRecord", 'Int'>
   readonly qualifiedQty: Prisma.FieldRef<"QCRecord", 'Int'>
   readonly unqualifiedQty: Prisma.FieldRef<"QCRecord", 'Int'>
+  readonly defectRatePercent: Prisma.FieldRef<"QCRecord", 'Decimal'>
+  readonly exceedsThreshold: Prisma.FieldRef<"QCRecord", 'Boolean'>
+  readonly defectReasonCode: Prisma.FieldRef<"QCRecord", 'String'>
+  readonly defectReasonNote: Prisma.FieldRef<"QCRecord", 'String'>
   readonly round: Prisma.FieldRef<"QCRecord", 'Int'>
   readonly parentQcRecordId: Prisma.FieldRef<"QCRecord", 'String'>
   readonly operatorId: Prisma.FieldRef<"QCRecord", 'String'>

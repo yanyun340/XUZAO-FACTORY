@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db.ts';
+import { cleanupExpiredIdempotencyKeys, runIdempotent } from '../src/lib/idempotency.ts';
+import { adjustPartStock } from '../src/lib/inventory.ts';
 import { api, createApp, login, resetDb, seedBase, type Fixtures } from './helpers.ts';
 
 let app: FastifyInstance;
@@ -297,5 +299,74 @@ describe('库存幂等与失败回滚（R25F）', () => {
     expect([200, 409]).toContain(b.status);
     expect(await partQuantity()).toBe(before - 2);
     expect(await prisma.inventoryLog.count({ where: { reason: '并发同键' } })).toBe(1);
+  });
+
+  it('真实事务中途失败注入会整体回滚库存、流水与幂等记录', async () => {
+    const id = await partInventoryId();
+    const before = await partQuantity();
+    const key = 'inv-mid-tx-fail-0001';
+
+    await expect(
+      runIdempotent({
+        actorId: fx.users.admin,
+        operation: 'inventory.part.adjust',
+        key,
+        body: { id, delta: -5, reason: '中途注入失败' },
+        handler: async (tx) => {
+          await adjustPartStock(tx, id, {
+            delta: -5,
+            reason: '中途注入失败',
+            operatorId: fx.users.admin,
+          });
+          throw new Error('INJECTED_MID_TX_FAILURE');
+        },
+      }),
+    ).rejects.toThrow('INJECTED_MID_TX_FAILURE');
+
+    expect(await partQuantity()).toBe(before);
+    expect(await prisma.inventoryLog.count({ where: { reason: '中途注入失败' } })).toBe(0);
+    expect(await prisma.idempotencyRequest.count({ where: { key } })).toBe(0);
+  });
+
+  it('过期幂等键不再重放，且可被清理任务清除', async () => {
+    const id = await partInventoryId();
+    const before = await partQuantity();
+    const expiredKey = 'inv-expired-key-0001';
+    const body = { delta: -1, reason: '过期幂等测试' };
+
+    const first = await admin('POST', `/api/v1/inventory/parts/${id}/adjust`, body, {
+      'idempotency-key': expiredKey,
+    });
+    expect(first.status).toBe(200);
+    expect(await partQuantity()).toBe(before - 1);
+
+    await prisma.idempotencyRequest.updateMany({
+      where: { key: expiredKey },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const afterExpiry = await admin('POST', `/api/v1/inventory/parts/${id}/adjust`, body, {
+      'idempotency-key': expiredKey,
+    });
+    expect(afterExpiry.status).toBe(200);
+    expect(afterExpiry.headers['idempotent-replayed']).toBeUndefined();
+    expect(await partQuantity()).toBe(before - 2);
+
+    const cleanupKey = 'inv-cleanup-key-0001';
+    await admin(
+      'POST',
+      `/api/v1/inventory/parts/${id}/adjust`,
+      { delta: -1, reason: '待清理幂等键' },
+      { 'idempotency-key': cleanupKey },
+    );
+    await prisma.idempotencyRequest.updateMany({
+      where: { key: cleanupKey },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+
+    const cleaned = await cleanupExpiredIdempotencyKeys();
+    expect(cleaned.removed).toBeGreaterThanOrEqual(1);
+    expect(await prisma.idempotencyRequest.count({ where: { key: cleanupKey } })).toBe(0);
+    expect(await prisma.idempotencyRequest.count({ where: { key: expiredKey } })).toBe(1);
   });
 });

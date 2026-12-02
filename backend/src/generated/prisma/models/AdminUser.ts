@@ -293,6 +293,7 @@ export type AdminUserWhereInput = {
   handledExceptions?: Prisma.TabletExceptionListRelationFilter
   importBatches?: Prisma.ImportBatchListRelationFilter
   timelineEvents?: Prisma.TimelineEventListRelationFilter
+  profitSnapshots?: Prisma.OrderProfitSnapshotListRelationFilter
 }
 
 export type AdminUserOrderByWithRelationInput = {
@@ -336,6 +337,7 @@ export type AdminUserOrderByWithRelationInput = {
   handledExceptions?: Prisma.TabletExceptionOrderByRelationAggregateInput
   importBatches?: Prisma.ImportBatchOrderByRelationAggregateInput
   timelineEvents?: Prisma.TimelineEventOrderByRelationAggregateInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotOrderByRelationAggregateInput
 }
 
 export type AdminUserWhereUniqueInput = Prisma.AtLeast<{
@@ -382,6 +384,7 @@ export type AdminUserWhereUniqueInput = Prisma.AtLeast<{
   handledExceptions?: Prisma.TabletExceptionListRelationFilter
   importBatches?: Prisma.ImportBatchListRelationFilter
   timelineEvents?: Prisma.TimelineEventListRelationFilter
+  profitSnapshots?: Prisma.OrderProfitSnapshotListRelationFilter
 }, "id" | "username">
 
 export type AdminUserOrderByWithAggregationInput = {
@@ -460,6 +463,7 @@ export type AdminUserCreateInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateInput = {
@@ -502,6 +506,7 @@ export type AdminUserUncheckedCreateInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUpdateInput = {
@@ -544,6 +549,7 @@ export type AdminUserUpdateInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateInput = {
@@ -586,6 +592,7 @@ export type AdminUserUncheckedUpdateInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateManyInput = {
@@ -1185,6 +1192,20 @@ export type AdminUserUpdateOneRequiredWithoutTimelineEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AdminUserUpdateToOneWithWhereWithoutTimelineEventsInput, Prisma.AdminUserUpdateWithoutTimelineEventsInput>, Prisma.AdminUserUncheckedUpdateWithoutTimelineEventsInput>
 }
 
+export type AdminUserCreateNestedOneWithoutProfitSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.AdminUserCreateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedCreateWithoutProfitSnapshotsInput>
+  connectOrCreate?: Prisma.AdminUserCreateOrConnectWithoutProfitSnapshotsInput
+  connect?: Prisma.AdminUserWhereUniqueInput
+}
+
+export type AdminUserUpdateOneRequiredWithoutProfitSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.AdminUserCreateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedCreateWithoutProfitSnapshotsInput>
+  connectOrCreate?: Prisma.AdminUserCreateOrConnectWithoutProfitSnapshotsInput
+  upsert?: Prisma.AdminUserUpsertWithoutProfitSnapshotsInput
+  connect?: Prisma.AdminUserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AdminUserUpdateToOneWithWhereWithoutProfitSnapshotsInput, Prisma.AdminUserUpdateWithoutProfitSnapshotsInput>, Prisma.AdminUserUncheckedUpdateWithoutProfitSnapshotsInput>
+}
+
 export type AdminUserCreateWithoutSessionsInput = {
   id?: string
   username: string
@@ -1224,6 +1245,7 @@ export type AdminUserCreateWithoutSessionsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutSessionsInput = {
@@ -1265,6 +1287,7 @@ export type AdminUserUncheckedCreateWithoutSessionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutSessionsInput = {
@@ -1322,6 +1345,7 @@ export type AdminUserUpdateWithoutSessionsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutSessionsInput = {
@@ -1363,6 +1387,7 @@ export type AdminUserUncheckedUpdateWithoutSessionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutDevicesInput = {
@@ -1404,6 +1429,7 @@ export type AdminUserCreateWithoutDevicesInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutDevicesInput = {
@@ -1445,6 +1471,7 @@ export type AdminUserUncheckedCreateWithoutDevicesInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutDevicesInput = {
@@ -1502,6 +1529,7 @@ export type AdminUserUpdateWithoutDevicesInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutDevicesInput = {
@@ -1543,6 +1571,7 @@ export type AdminUserUncheckedUpdateWithoutDevicesInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutDepartmentInput = {
@@ -1584,6 +1613,7 @@ export type AdminUserCreateWithoutDepartmentInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutDepartmentInput = {
@@ -1625,6 +1655,7 @@ export type AdminUserUncheckedCreateWithoutDepartmentInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutDepartmentInput = {
@@ -1709,6 +1740,7 @@ export type AdminUserCreateWithoutOrdersCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutOrdersCreatedInput = {
@@ -1750,6 +1782,7 @@ export type AdminUserUncheckedCreateWithoutOrdersCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutOrdersCreatedInput = {
@@ -1796,6 +1829,7 @@ export type AdminUserCreateWithoutOrdersOwnedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutOrdersOwnedInput = {
@@ -1837,6 +1871,7 @@ export type AdminUserUncheckedCreateWithoutOrdersOwnedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutOrdersOwnedInput = {
@@ -1894,6 +1929,7 @@ export type AdminUserUpdateWithoutOrdersCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutOrdersCreatedInput = {
@@ -1935,6 +1971,7 @@ export type AdminUserUncheckedUpdateWithoutOrdersCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutOrdersOwnedInput = {
@@ -1987,6 +2024,7 @@ export type AdminUserUpdateWithoutOrdersOwnedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutOrdersOwnedInput = {
@@ -2028,6 +2066,7 @@ export type AdminUserUncheckedUpdateWithoutOrdersOwnedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutPurchasesCreatedInput = {
@@ -2069,6 +2108,7 @@ export type AdminUserCreateWithoutPurchasesCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPurchasesCreatedInput = {
@@ -2110,6 +2150,7 @@ export type AdminUserUncheckedCreateWithoutPurchasesCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPurchasesCreatedInput = {
@@ -2167,6 +2208,7 @@ export type AdminUserUpdateWithoutPurchasesCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPurchasesCreatedInput = {
@@ -2208,6 +2250,7 @@ export type AdminUserUncheckedUpdateWithoutPurchasesCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutArrivalsInput = {
@@ -2249,6 +2292,7 @@ export type AdminUserCreateWithoutArrivalsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutArrivalsInput = {
@@ -2290,6 +2334,7 @@ export type AdminUserUncheckedCreateWithoutArrivalsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutArrivalsInput = {
@@ -2336,6 +2381,7 @@ export type AdminUserCreateWithoutArrivalsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutArrivalsVoidedInput = {
@@ -2377,6 +2423,7 @@ export type AdminUserUncheckedCreateWithoutArrivalsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutArrivalsVoidedInput = {
@@ -2434,6 +2481,7 @@ export type AdminUserUpdateWithoutArrivalsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutArrivalsInput = {
@@ -2475,6 +2523,7 @@ export type AdminUserUncheckedUpdateWithoutArrivalsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutArrivalsVoidedInput = {
@@ -2527,6 +2576,7 @@ export type AdminUserUpdateWithoutArrivalsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutArrivalsVoidedInput = {
@@ -2568,6 +2618,7 @@ export type AdminUserUncheckedUpdateWithoutArrivalsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutPlatingCreatedInput = {
@@ -2609,6 +2660,7 @@ export type AdminUserCreateWithoutPlatingCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPlatingCreatedInput = {
@@ -2650,6 +2702,7 @@ export type AdminUserUncheckedCreateWithoutPlatingCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPlatingCreatedInput = {
@@ -2696,6 +2749,7 @@ export type AdminUserCreateWithoutPlatingSentInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPlatingSentInput = {
@@ -2737,6 +2791,7 @@ export type AdminUserUncheckedCreateWithoutPlatingSentInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPlatingSentInput = {
@@ -2783,6 +2838,7 @@ export type AdminUserCreateWithoutPlatingReceivedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPlatingReceivedInput = {
@@ -2824,6 +2880,7 @@ export type AdminUserUncheckedCreateWithoutPlatingReceivedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPlatingReceivedInput = {
@@ -2881,6 +2938,7 @@ export type AdminUserUpdateWithoutPlatingCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPlatingCreatedInput = {
@@ -2922,6 +2980,7 @@ export type AdminUserUncheckedUpdateWithoutPlatingCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutPlatingSentInput = {
@@ -2974,6 +3033,7 @@ export type AdminUserUpdateWithoutPlatingSentInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPlatingSentInput = {
@@ -3015,6 +3075,7 @@ export type AdminUserUncheckedUpdateWithoutPlatingSentInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutPlatingReceivedInput = {
@@ -3067,6 +3128,7 @@ export type AdminUserUpdateWithoutPlatingReceivedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPlatingReceivedInput = {
@@ -3108,6 +3170,7 @@ export type AdminUserUncheckedUpdateWithoutPlatingReceivedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutProductionsCreatedInput = {
@@ -3149,6 +3212,7 @@ export type AdminUserCreateWithoutProductionsCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutProductionsCreatedInput = {
@@ -3190,6 +3254,7 @@ export type AdminUserUncheckedCreateWithoutProductionsCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutProductionsCreatedInput = {
@@ -3247,6 +3312,7 @@ export type AdminUserUpdateWithoutProductionsCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutProductionsCreatedInput = {
@@ -3288,6 +3354,7 @@ export type AdminUserUncheckedUpdateWithoutProductionsCreatedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutFeedbacksInput = {
@@ -3329,6 +3396,7 @@ export type AdminUserCreateWithoutFeedbacksInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutFeedbacksInput = {
@@ -3370,6 +3438,7 @@ export type AdminUserUncheckedCreateWithoutFeedbacksInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutFeedbacksInput = {
@@ -3416,6 +3485,7 @@ export type AdminUserCreateWithoutFeedbacksVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutFeedbacksVoidedInput = {
@@ -3457,6 +3527,7 @@ export type AdminUserUncheckedCreateWithoutFeedbacksVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutFeedbacksVoidedInput = {
@@ -3514,6 +3585,7 @@ export type AdminUserUpdateWithoutFeedbacksInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutFeedbacksInput = {
@@ -3555,6 +3627,7 @@ export type AdminUserUncheckedUpdateWithoutFeedbacksInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutFeedbacksVoidedInput = {
@@ -3607,6 +3680,7 @@ export type AdminUserUpdateWithoutFeedbacksVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutFeedbacksVoidedInput = {
@@ -3648,6 +3722,7 @@ export type AdminUserUncheckedUpdateWithoutFeedbacksVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutQcRecordsInput = {
@@ -3689,6 +3764,7 @@ export type AdminUserCreateWithoutQcRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutQcRecordsInput = {
@@ -3730,6 +3806,7 @@ export type AdminUserUncheckedCreateWithoutQcRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutQcRecordsInput = {
@@ -3776,6 +3853,7 @@ export type AdminUserCreateWithoutQcRecordsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutQcRecordsVoidedInput = {
@@ -3817,6 +3895,7 @@ export type AdminUserUncheckedCreateWithoutQcRecordsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutQcRecordsVoidedInput = {
@@ -3874,6 +3953,7 @@ export type AdminUserUpdateWithoutQcRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutQcRecordsInput = {
@@ -3915,6 +3995,7 @@ export type AdminUserUncheckedUpdateWithoutQcRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutQcRecordsVoidedInput = {
@@ -3967,6 +4048,7 @@ export type AdminUserUpdateWithoutQcRecordsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutQcRecordsVoidedInput = {
@@ -4008,6 +4090,7 @@ export type AdminUserUncheckedUpdateWithoutQcRecordsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutQcDecisionsInput = {
@@ -4049,6 +4132,7 @@ export type AdminUserCreateWithoutQcDecisionsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutQcDecisionsInput = {
@@ -4090,6 +4174,7 @@ export type AdminUserUncheckedCreateWithoutQcDecisionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutQcDecisionsInput = {
@@ -4147,6 +4232,7 @@ export type AdminUserUpdateWithoutQcDecisionsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutQcDecisionsInput = {
@@ -4188,6 +4274,7 @@ export type AdminUserUncheckedUpdateWithoutQcDecisionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutPackingRecordsInput = {
@@ -4229,6 +4316,7 @@ export type AdminUserCreateWithoutPackingRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPackingRecordsInput = {
@@ -4270,6 +4358,7 @@ export type AdminUserUncheckedCreateWithoutPackingRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPackingRecordsInput = {
@@ -4316,6 +4405,7 @@ export type AdminUserCreateWithoutPackingVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutPackingVoidedInput = {
@@ -4357,6 +4447,7 @@ export type AdminUserUncheckedCreateWithoutPackingVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutPackingVoidedInput = {
@@ -4414,6 +4505,7 @@ export type AdminUserUpdateWithoutPackingRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPackingRecordsInput = {
@@ -4455,6 +4547,7 @@ export type AdminUserUncheckedUpdateWithoutPackingRecordsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutPackingVoidedInput = {
@@ -4507,6 +4600,7 @@ export type AdminUserUpdateWithoutPackingVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutPackingVoidedInput = {
@@ -4548,6 +4642,7 @@ export type AdminUserUncheckedUpdateWithoutPackingVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutShipmentsInput = {
@@ -4589,6 +4684,7 @@ export type AdminUserCreateWithoutShipmentsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutShipmentsInput = {
@@ -4630,6 +4726,7 @@ export type AdminUserUncheckedCreateWithoutShipmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutShipmentsInput = {
@@ -4676,6 +4773,7 @@ export type AdminUserCreateWithoutShipmentsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutShipmentsVoidedInput = {
@@ -4717,6 +4815,7 @@ export type AdminUserUncheckedCreateWithoutShipmentsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutShipmentsVoidedInput = {
@@ -4774,6 +4873,7 @@ export type AdminUserUpdateWithoutShipmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutShipmentsInput = {
@@ -4815,6 +4915,7 @@ export type AdminUserUncheckedUpdateWithoutShipmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutShipmentsVoidedInput = {
@@ -4867,6 +4968,7 @@ export type AdminUserUpdateWithoutShipmentsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutShipmentsVoidedInput = {
@@ -4908,6 +5010,7 @@ export type AdminUserUncheckedUpdateWithoutShipmentsVoidedInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutInventoryLogsInput = {
@@ -4949,6 +5052,7 @@ export type AdminUserCreateWithoutInventoryLogsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutInventoryLogsInput = {
@@ -4990,6 +5094,7 @@ export type AdminUserUncheckedCreateWithoutInventoryLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutInventoryLogsInput = {
@@ -5047,6 +5152,7 @@ export type AdminUserUpdateWithoutInventoryLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutInventoryLogsInput = {
@@ -5088,6 +5194,7 @@ export type AdminUserUncheckedUpdateWithoutInventoryLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutAttachmentsInput = {
@@ -5129,6 +5236,7 @@ export type AdminUserCreateWithoutAttachmentsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutAttachmentsInput = {
@@ -5170,6 +5278,7 @@ export type AdminUserUncheckedCreateWithoutAttachmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutAttachmentsInput = {
@@ -5227,6 +5336,7 @@ export type AdminUserUpdateWithoutAttachmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutAttachmentsInput = {
@@ -5268,6 +5378,7 @@ export type AdminUserUncheckedUpdateWithoutAttachmentsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutNotificationsInput = {
@@ -5309,6 +5420,7 @@ export type AdminUserCreateWithoutNotificationsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutNotificationsInput = {
@@ -5350,6 +5462,7 @@ export type AdminUserUncheckedCreateWithoutNotificationsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutNotificationsInput = {
@@ -5407,6 +5520,7 @@ export type AdminUserUpdateWithoutNotificationsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutNotificationsInput = {
@@ -5448,6 +5562,7 @@ export type AdminUserUncheckedUpdateWithoutNotificationsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutAuditLogsInput = {
@@ -5489,6 +5604,7 @@ export type AdminUserCreateWithoutAuditLogsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutAuditLogsInput = {
@@ -5530,6 +5646,7 @@ export type AdminUserUncheckedCreateWithoutAuditLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutAuditLogsInput = {
@@ -5587,6 +5704,7 @@ export type AdminUserUpdateWithoutAuditLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutAuditLogsInput = {
@@ -5628,6 +5746,7 @@ export type AdminUserUncheckedUpdateWithoutAuditLogsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutExceptionsInput = {
@@ -5669,6 +5788,7 @@ export type AdminUserCreateWithoutExceptionsInput = {
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutExceptionsInput = {
@@ -5710,6 +5830,7 @@ export type AdminUserUncheckedCreateWithoutExceptionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutExceptionsInput = {
@@ -5756,6 +5877,7 @@ export type AdminUserCreateWithoutHandledExceptionsInput = {
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutReporterInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutHandledExceptionsInput = {
@@ -5797,6 +5919,7 @@ export type AdminUserUncheckedCreateWithoutHandledExceptionsInput = {
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutReporterInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutHandledExceptionsInput = {
@@ -5854,6 +5977,7 @@ export type AdminUserUpdateWithoutExceptionsInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutExceptionsInput = {
@@ -5895,6 +6019,7 @@ export type AdminUserUncheckedUpdateWithoutExceptionsInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUpsertWithoutHandledExceptionsInput = {
@@ -5947,6 +6072,7 @@ export type AdminUserUpdateWithoutHandledExceptionsInput = {
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutReporterNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutHandledExceptionsInput = {
@@ -5988,6 +6114,7 @@ export type AdminUserUncheckedUpdateWithoutHandledExceptionsInput = {
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutReporterNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutImportBatchesInput = {
@@ -6029,6 +6156,7 @@ export type AdminUserCreateWithoutImportBatchesInput = {
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutReporterInput
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutImportBatchesInput = {
@@ -6070,6 +6198,7 @@ export type AdminUserUncheckedCreateWithoutImportBatchesInput = {
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutReporterInput
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutImportBatchesInput = {
@@ -6127,6 +6256,7 @@ export type AdminUserUpdateWithoutImportBatchesInput = {
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutReporterNestedInput
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutImportBatchesInput = {
@@ -6168,6 +6298,7 @@ export type AdminUserUncheckedUpdateWithoutImportBatchesInput = {
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutReporterNestedInput
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateWithoutTimelineEventsInput = {
@@ -6209,6 +6340,7 @@ export type AdminUserCreateWithoutTimelineEventsInput = {
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutReporterInput
   handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserUncheckedCreateWithoutTimelineEventsInput = {
@@ -6250,6 +6382,7 @@ export type AdminUserUncheckedCreateWithoutTimelineEventsInput = {
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutReporterInput
   handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type AdminUserCreateOrConnectWithoutTimelineEventsInput = {
@@ -6307,6 +6440,7 @@ export type AdminUserUpdateWithoutTimelineEventsInput = {
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutReporterNestedInput
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutTimelineEventsInput = {
@@ -6348,6 +6482,191 @@ export type AdminUserUncheckedUpdateWithoutTimelineEventsInput = {
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutReporterNestedInput
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type AdminUserCreateWithoutProfitSnapshotsInput = {
+  id?: string
+  username: string
+  passwordHash: string
+  displayName: string
+  role: $Enums.Role
+  active?: boolean
+  sessionVersion?: number
+  deviceBindingMode?: $Enums.DeviceBindingMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  devices?: Prisma.DeviceCreateNestedManyWithoutUserInput
+  ordersCreated?: Prisma.OrderCreateNestedManyWithoutCreatedByInput
+  ordersOwned?: Prisma.OrderCreateNestedManyWithoutOwnerInput
+  purchasesCreated?: Prisma.PurchaseOrderCreateNestedManyWithoutCreatedByInput
+  arrivals?: Prisma.ArrivalRecordCreateNestedManyWithoutOperatorInput
+  arrivalsVoided?: Prisma.ArrivalRecordCreateNestedManyWithoutVoidedByInput
+  platingCreated?: Prisma.PlatingOrderCreateNestedManyWithoutCreatedByInput
+  platingSent?: Prisma.PlatingOrderCreateNestedManyWithoutSentByInput
+  platingReceived?: Prisma.PlatingOrderCreateNestedManyWithoutReceivedByInput
+  productionsCreated?: Prisma.ProductionOrderCreateNestedManyWithoutCreatedByInput
+  feedbacks?: Prisma.ProductionFeedbackCreateNestedManyWithoutOperatorInput
+  feedbacksVoided?: Prisma.ProductionFeedbackCreateNestedManyWithoutVoidedByInput
+  qcRecords?: Prisma.QCRecordCreateNestedManyWithoutOperatorInput
+  qcRecordsVoided?: Prisma.QCRecordCreateNestedManyWithoutVoidedByInput
+  qcDecisions?: Prisma.QCDecisionCreateNestedManyWithoutDecidedByInput
+  packingRecords?: Prisma.PackingRecordCreateNestedManyWithoutOperatorInput
+  packingVoided?: Prisma.PackingRecordCreateNestedManyWithoutVoidedByInput
+  shipments?: Prisma.ShipmentRecordCreateNestedManyWithoutOperatorInput
+  shipmentsVoided?: Prisma.ShipmentRecordCreateNestedManyWithoutVoidedByInput
+  inventoryLogs?: Prisma.InventoryLogCreateNestedManyWithoutOperatorInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutUploadedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutReporterInput
+  handledExceptions?: Prisma.TabletExceptionCreateNestedManyWithoutHandlerInput
+  importBatches?: Prisma.ImportBatchCreateNestedManyWithoutCreatedByInput
+  timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutActorInput
+}
+
+export type AdminUserUncheckedCreateWithoutProfitSnapshotsInput = {
+  id?: string
+  username: string
+  passwordHash: string
+  displayName: string
+  role: $Enums.Role
+  departmentId?: string | null
+  active?: boolean
+  sessionVersion?: number
+  deviceBindingMode?: $Enums.DeviceBindingMode
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  devices?: Prisma.DeviceUncheckedCreateNestedManyWithoutUserInput
+  ordersCreated?: Prisma.OrderUncheckedCreateNestedManyWithoutCreatedByInput
+  ordersOwned?: Prisma.OrderUncheckedCreateNestedManyWithoutOwnerInput
+  purchasesCreated?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutCreatedByInput
+  arrivals?: Prisma.ArrivalRecordUncheckedCreateNestedManyWithoutOperatorInput
+  arrivalsVoided?: Prisma.ArrivalRecordUncheckedCreateNestedManyWithoutVoidedByInput
+  platingCreated?: Prisma.PlatingOrderUncheckedCreateNestedManyWithoutCreatedByInput
+  platingSent?: Prisma.PlatingOrderUncheckedCreateNestedManyWithoutSentByInput
+  platingReceived?: Prisma.PlatingOrderUncheckedCreateNestedManyWithoutReceivedByInput
+  productionsCreated?: Prisma.ProductionOrderUncheckedCreateNestedManyWithoutCreatedByInput
+  feedbacks?: Prisma.ProductionFeedbackUncheckedCreateNestedManyWithoutOperatorInput
+  feedbacksVoided?: Prisma.ProductionFeedbackUncheckedCreateNestedManyWithoutVoidedByInput
+  qcRecords?: Prisma.QCRecordUncheckedCreateNestedManyWithoutOperatorInput
+  qcRecordsVoided?: Prisma.QCRecordUncheckedCreateNestedManyWithoutVoidedByInput
+  qcDecisions?: Prisma.QCDecisionUncheckedCreateNestedManyWithoutDecidedByInput
+  packingRecords?: Prisma.PackingRecordUncheckedCreateNestedManyWithoutOperatorInput
+  packingVoided?: Prisma.PackingRecordUncheckedCreateNestedManyWithoutVoidedByInput
+  shipments?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutOperatorInput
+  shipmentsVoided?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutVoidedByInput
+  inventoryLogs?: Prisma.InventoryLogUncheckedCreateNestedManyWithoutOperatorInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutReporterInput
+  handledExceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutHandlerInput
+  importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutCreatedByInput
+  timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type AdminUserCreateOrConnectWithoutProfitSnapshotsInput = {
+  where: Prisma.AdminUserWhereUniqueInput
+  create: Prisma.XOR<Prisma.AdminUserCreateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedCreateWithoutProfitSnapshotsInput>
+}
+
+export type AdminUserUpsertWithoutProfitSnapshotsInput = {
+  update: Prisma.XOR<Prisma.AdminUserUpdateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedUpdateWithoutProfitSnapshotsInput>
+  create: Prisma.XOR<Prisma.AdminUserCreateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedCreateWithoutProfitSnapshotsInput>
+  where?: Prisma.AdminUserWhereInput
+}
+
+export type AdminUserUpdateToOneWithWhereWithoutProfitSnapshotsInput = {
+  where?: Prisma.AdminUserWhereInput
+  data: Prisma.XOR<Prisma.AdminUserUpdateWithoutProfitSnapshotsInput, Prisma.AdminUserUncheckedUpdateWithoutProfitSnapshotsInput>
+}
+
+export type AdminUserUpdateWithoutProfitSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  deviceBindingMode?: Prisma.EnumDeviceBindingModeFieldUpdateOperationsInput | $Enums.DeviceBindingMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  devices?: Prisma.DeviceUpdateManyWithoutUserNestedInput
+  ordersCreated?: Prisma.OrderUpdateManyWithoutCreatedByNestedInput
+  ordersOwned?: Prisma.OrderUpdateManyWithoutOwnerNestedInput
+  purchasesCreated?: Prisma.PurchaseOrderUpdateManyWithoutCreatedByNestedInput
+  arrivals?: Prisma.ArrivalRecordUpdateManyWithoutOperatorNestedInput
+  arrivalsVoided?: Prisma.ArrivalRecordUpdateManyWithoutVoidedByNestedInput
+  platingCreated?: Prisma.PlatingOrderUpdateManyWithoutCreatedByNestedInput
+  platingSent?: Prisma.PlatingOrderUpdateManyWithoutSentByNestedInput
+  platingReceived?: Prisma.PlatingOrderUpdateManyWithoutReceivedByNestedInput
+  productionsCreated?: Prisma.ProductionOrderUpdateManyWithoutCreatedByNestedInput
+  feedbacks?: Prisma.ProductionFeedbackUpdateManyWithoutOperatorNestedInput
+  feedbacksVoided?: Prisma.ProductionFeedbackUpdateManyWithoutVoidedByNestedInput
+  qcRecords?: Prisma.QCRecordUpdateManyWithoutOperatorNestedInput
+  qcRecordsVoided?: Prisma.QCRecordUpdateManyWithoutVoidedByNestedInput
+  qcDecisions?: Prisma.QCDecisionUpdateManyWithoutDecidedByNestedInput
+  packingRecords?: Prisma.PackingRecordUpdateManyWithoutOperatorNestedInput
+  packingVoided?: Prisma.PackingRecordUpdateManyWithoutVoidedByNestedInput
+  shipments?: Prisma.ShipmentRecordUpdateManyWithoutOperatorNestedInput
+  shipmentsVoided?: Prisma.ShipmentRecordUpdateManyWithoutVoidedByNestedInput
+  inventoryLogs?: Prisma.InventoryLogUpdateManyWithoutOperatorNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutUploadedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  exceptions?: Prisma.TabletExceptionUpdateManyWithoutReporterNestedInput
+  handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
+  importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
+  timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+}
+
+export type AdminUserUncheckedUpdateWithoutProfitSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  deviceBindingMode?: Prisma.EnumDeviceBindingModeFieldUpdateOperationsInput | $Enums.DeviceBindingMode
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  devices?: Prisma.DeviceUncheckedUpdateManyWithoutUserNestedInput
+  ordersCreated?: Prisma.OrderUncheckedUpdateManyWithoutCreatedByNestedInput
+  ordersOwned?: Prisma.OrderUncheckedUpdateManyWithoutOwnerNestedInput
+  purchasesCreated?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutCreatedByNestedInput
+  arrivals?: Prisma.ArrivalRecordUncheckedUpdateManyWithoutOperatorNestedInput
+  arrivalsVoided?: Prisma.ArrivalRecordUncheckedUpdateManyWithoutVoidedByNestedInput
+  platingCreated?: Prisma.PlatingOrderUncheckedUpdateManyWithoutCreatedByNestedInput
+  platingSent?: Prisma.PlatingOrderUncheckedUpdateManyWithoutSentByNestedInput
+  platingReceived?: Prisma.PlatingOrderUncheckedUpdateManyWithoutReceivedByNestedInput
+  productionsCreated?: Prisma.ProductionOrderUncheckedUpdateManyWithoutCreatedByNestedInput
+  feedbacks?: Prisma.ProductionFeedbackUncheckedUpdateManyWithoutOperatorNestedInput
+  feedbacksVoided?: Prisma.ProductionFeedbackUncheckedUpdateManyWithoutVoidedByNestedInput
+  qcRecords?: Prisma.QCRecordUncheckedUpdateManyWithoutOperatorNestedInput
+  qcRecordsVoided?: Prisma.QCRecordUncheckedUpdateManyWithoutVoidedByNestedInput
+  qcDecisions?: Prisma.QCDecisionUncheckedUpdateManyWithoutDecidedByNestedInput
+  packingRecords?: Prisma.PackingRecordUncheckedUpdateManyWithoutOperatorNestedInput
+  packingVoided?: Prisma.PackingRecordUncheckedUpdateManyWithoutVoidedByNestedInput
+  shipments?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutOperatorNestedInput
+  shipmentsVoided?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutVoidedByNestedInput
+  inventoryLogs?: Prisma.InventoryLogUncheckedUpdateManyWithoutOperatorNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutReporterNestedInput
+  handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
+  importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
+  timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserCreateManyDepartmentInput = {
@@ -6402,6 +6721,7 @@ export type AdminUserUpdateWithoutDepartmentInput = {
   handledExceptions?: Prisma.TabletExceptionUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateWithoutDepartmentInput = {
@@ -6443,6 +6763,7 @@ export type AdminUserUncheckedUpdateWithoutDepartmentInput = {
   handledExceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutHandlerNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutCreatedByNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutActorNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type AdminUserUncheckedUpdateManyWithoutDepartmentInput = {
@@ -6492,6 +6813,7 @@ export type AdminUserCountOutputType = {
   handledExceptions: number
   importBatches: number
   timelineEvents: number
+  profitSnapshots: number
 }
 
 export type AdminUserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6523,6 +6845,7 @@ export type AdminUserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   handledExceptions?: boolean | AdminUserCountOutputTypeCountHandledExceptionsArgs
   importBatches?: boolean | AdminUserCountOutputTypeCountImportBatchesArgs
   timelineEvents?: boolean | AdminUserCountOutputTypeCountTimelineEventsArgs
+  profitSnapshots?: boolean | AdminUserCountOutputTypeCountProfitSnapshotsArgs
 }
 
 /**
@@ -6731,6 +7054,13 @@ export type AdminUserCountOutputTypeCountTimelineEventsArgs<ExtArgs extends runt
   where?: Prisma.TimelineEventWhereInput
 }
 
+/**
+ * AdminUserCountOutputType without action
+ */
+export type AdminUserCountOutputTypeCountProfitSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrderProfitSnapshotWhereInput
+}
+
 
 export type AdminUserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -6773,6 +7103,7 @@ export type AdminUserSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   handledExceptions?: boolean | Prisma.AdminUser$handledExceptionsArgs<ExtArgs>
   importBatches?: boolean | Prisma.AdminUser$importBatchesArgs<ExtArgs>
   timelineEvents?: boolean | Prisma.AdminUser$timelineEventsArgs<ExtArgs>
+  profitSnapshots?: boolean | Prisma.AdminUser$profitSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.AdminUserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["adminUser"]>
 
@@ -6851,6 +7182,7 @@ export type AdminUserInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   handledExceptions?: boolean | Prisma.AdminUser$handledExceptionsArgs<ExtArgs>
   importBatches?: boolean | Prisma.AdminUser$importBatchesArgs<ExtArgs>
   timelineEvents?: boolean | Prisma.AdminUser$timelineEventsArgs<ExtArgs>
+  profitSnapshots?: boolean | Prisma.AdminUser$profitSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.AdminUserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AdminUserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6892,6 +7224,7 @@ export type $AdminUserPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     handledExceptions: Prisma.$TabletExceptionPayload<ExtArgs>[]
     importBatches: Prisma.$ImportBatchPayload<ExtArgs>[]
     timelineEvents: Prisma.$TimelineEventPayload<ExtArgs>[]
+    profitSnapshots: Prisma.$OrderProfitSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -7331,6 +7664,7 @@ export interface Prisma__AdminUserClient<T, Null = never, ExtArgs extends runtim
   handledExceptions<T extends Prisma.AdminUser$handledExceptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdminUser$handledExceptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TabletExceptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   importBatches<T extends Prisma.AdminUser$importBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdminUser$importBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ImportBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   timelineEvents<T extends Prisma.AdminUser$timelineEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdminUser$timelineEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimelineEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  profitSnapshots<T extends Prisma.AdminUser$profitSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdminUser$profitSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderProfitSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8460,6 +8794,30 @@ export type AdminUser$timelineEventsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.TimelineEventScalarFieldEnum | Prisma.TimelineEventScalarFieldEnum[]
+}
+
+/**
+ * AdminUser.profitSnapshots
+ */
+export type AdminUser$profitSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderProfitSnapshot
+   */
+  select?: Prisma.OrderProfitSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrderProfitSnapshot
+   */
+  omit?: Prisma.OrderProfitSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrderProfitSnapshotInclude<ExtArgs> | null
+  where?: Prisma.OrderProfitSnapshotWhereInput
+  orderBy?: Prisma.OrderProfitSnapshotOrderByWithRelationInput | Prisma.OrderProfitSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.OrderProfitSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrderProfitSnapshotScalarFieldEnum | Prisma.OrderProfitSnapshotScalarFieldEnum[]
 }
 
 /**

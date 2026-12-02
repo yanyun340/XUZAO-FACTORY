@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { LogController, type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import { config } from './config.ts';
 import { AppError, Errors, isPrismaError, prismaErrorTarget } from './errors.ts';
@@ -57,7 +57,7 @@ export function buildApp(): FastifyInstance {
     logger: { level: config.isTest ? 'silent' : config.logLevel },
     genReqId: () => randomUUID(),
     bodyLimit: 1024 * 1024,
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
   });
 
   app.register(cookie);
@@ -76,10 +76,9 @@ export function buildApp(): FastifyInstance {
    */
   app.addHook('preValidation', async (request) => {
     if (!WRITE_METHODS.has(request.method)) return;
-    if (request.body === undefined) return;
     const contentType = String(request.headers['content-type'] ?? '').toLowerCase();
 
-    // 附件上传只能用 multipart，额外要求 Origin 与站点一致
+    // 附件上传只能用 multipart，额外要求 Origin 与站点一致（需在 body 判空之前执行，流式上传时 body 为 undefined）
     if (contentType.includes('multipart/form-data')) {
       const origin = request.headers.origin;
       if (!isAllowedOrigin(origin)) {
@@ -87,6 +86,8 @@ export function buildApp(): FastifyInstance {
       }
       return;
     }
+
+    if (request.body === undefined) return;
 
     if (!contentType.includes('application/json')) {
       throw Errors.validation('写操作必须使用 application/json 请求体');

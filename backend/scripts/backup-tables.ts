@@ -15,6 +15,7 @@ export const TABLES = [
   { name: 'part_suppliers', delegate: 'partSupplier' },
   { name: 'orders', delegate: 'order' },
   { name: 'order_items', delegate: 'orderItem' },
+  { name: 'order_profit_snapshots', delegate: 'orderProfitSnapshot' },
   { name: 'purchase_orders', delegate: 'purchaseOrder' },
   { name: 'purchase_items', delegate: 'purchaseItem' },
   { name: 'arrival_records', delegate: 'arrivalRecord' },

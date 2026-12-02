@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, apiGet, apiPost } from '../api/client';
-import type { CreateOrderInput, Customer, OrderDetail } from '../api/types';
+import type { CreateOrderInput, Customer, OrderDetail, OrderOwnerOption } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { ArrowLeft, CloseIcon, PlusIcon } from '../components/Icons';
 import { Button, Field, InlineNotice, SectionHeading } from '../components/ui';
@@ -22,6 +22,8 @@ interface DraftItem {
 
 interface Draft {
   customerId: string;
+  externalOrderNo: string;
+  ownerId: string;
   dueDate: string;
   remark: string;
   items: DraftItem[];
@@ -46,6 +48,8 @@ function emptyItem(): DraftItem {
 function initialDraft(): Draft {
   return {
     customerId: '',
+    externalOrderNo: '',
+    ownerId: '',
     dueDate: addDays(todayDateInput(), 14),
     remark: '',
     items: [emptyItem()],
@@ -74,6 +78,8 @@ function loadDraft(key: string | null): Draft | null {
     if (items.length === 0) return null;
     return {
       customerId: parsed.customerId,
+      externalOrderNo: String(parsed.externalOrderNo ?? ''),
+      ownerId: String(parsed.ownerId ?? ''),
       dueDate: parsed.dueDate,
       remark: String(parsed.remark ?? ''),
       items,
@@ -92,12 +98,14 @@ export function NewOrderPage() {
   const [restored, setRestored] = useState(initial !== null);
 
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [owners, setOwners] = useState<OrderOwnerOption[]>([]);
   const [customersError, setCustomersError] = useState<string | null>(null);
   const [customersLoading, setCustomersLoading] = useState(true);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [removingKey, setRemovingKey] = useState<string | null>(null);
   const attemptRef = useRef<{ hash: string; key: string } | null>(null);
 
   useEffect(() => {
@@ -114,6 +122,11 @@ export function NewOrderPage() {
       .finally(() => {
         if (!cancelled) setCustomersLoading(false);
       });
+    apiGet<OrderOwnerOption[]>('/orders/owners')
+      .then((result) => {
+        if (!cancelled) setOwners(result.filter((row) => row.active));
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -180,8 +193,6 @@ export function NewOrderPage() {
     setSubmitError(null);
   };
 
-  const [removingKey, setRemovingKey] = useState<string | null>(null);
-
   const requestRemove = (key: string) => {
     if (removingKey) return;
     setRemovingKey(key);
@@ -244,6 +255,8 @@ export function NewOrderPage() {
     const payload: CreateOrderInput = {
       customerId: draft.customerId,
       dueDate: draft.dueDate,
+      ...(draft.externalOrderNo.trim() ? { externalOrderNo: draft.externalOrderNo.trim() } : {}),
+      ...(draft.ownerId ? { ownerId: draft.ownerId } : {}),
       ...(draft.remark.trim() ? { remark: draft.remark.trim() } : {}),
       items: draft.items.map((item) => ({
         productName: item.productName.trim(),
@@ -373,6 +386,37 @@ export function NewOrderPage() {
                     value={draft.dueDate}
                     onChange={(event) => updateDraft({ dueDate: event.target.value })}
                   />
+                </Field>
+
+                <Field
+                  label="外部单号（选填）"
+                  htmlFor="externalOrderNo"
+                  hint="客户合同号或外部 ERP 编号，仅作展示与搜索"
+                >
+                  <input
+                    id="externalOrderNo"
+                    className="input mono"
+                    maxLength={60}
+                    value={draft.externalOrderNo}
+                    onChange={(event) => updateDraft({ externalOrderNo: event.target.value })}
+                    placeholder="例如：PO-2026-0881"
+                  />
+                </Field>
+
+                <Field label="业务负责人（选填）" htmlFor="ownerId" hint="留空则默认当前创建人">
+                  <select
+                    id="ownerId"
+                    className="input input--select"
+                    value={draft.ownerId}
+                    onChange={(event) => updateDraft({ ownerId: event.target.value })}
+                  >
+                    <option value="">默认自己（{user?.displayName ?? '当前账号'}）</option>
+                    {owners.map((owner) => (
+                      <option key={owner.id} value={owner.id}>
+                        {owner.displayName}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
               </div>
 

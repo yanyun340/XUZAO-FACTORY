@@ -124,6 +124,7 @@ model AdminUser {
   handledExceptions  TabletException[]    @relation("ExceptionHandler")
   importBatches      ImportBatch[]
   timelineEvents     TimelineEvent[]
+  profitSnapshots    OrderProfitSnapshot[]
 
   @@map("admin_users")
 }
@@ -291,6 +292,8 @@ model Part {
 model Order {
   id              String      @id @default(uuid()) @db.Uuid
   orderNo         String      @unique
+  /** R03F：人工外部单号，仅搜索与展示，不代替内部关联。 */
+  externalOrderNo String?
   customerId      String      @db.Uuid
   customer        Customer    @relation(fields: [customerId], references: [id])
   customerName    String
@@ -307,19 +310,21 @@ model Order {
   updatedAt       DateTime    @updatedAt
   completedAt     DateTime?
 
-  items          OrderItem[]
-  purchaseOrders PurchaseOrder[]
-  platingOrders  PlatingOrder[]
-  productions    ProductionOrder[]
-  packingRecords PackingRecord[]
-  shipments      ShipmentRecord[]
-  timelineEvents TimelineEvent[]
-  notifications  Notification[]
-  exceptions     TabletException[]
+  items           OrderItem[]
+  purchaseOrders  PurchaseOrder[]
+  platingOrders   PlatingOrder[]
+  productions     ProductionOrder[]
+  packingRecords  PackingRecord[]
+  shipments       ShipmentRecord[]
+  timelineEvents  TimelineEvent[]
+  notifications   Notification[]
+  exceptions      TabletException[]
+  profitSnapshots OrderProfitSnapshot[]
 
   @@index([status, createdAt])
   @@index([createdAt, id])
   @@index([ownerId, createdAt])
+  @@index([externalOrderNo])
   @@map("orders")
 }
 
@@ -480,6 +485,14 @@ model QCRecord {
   inspectedQty      Int
   qualifiedQty      Int
   unqualifiedQty    Int
+  /** R09F：不合格率百分比（unqualifiedQty / inspectedQty * 100，保留两位小数）。 */
+  defectRatePercent Decimal         @default(0) @db.Decimal(5, 2)
+  /** R09F：是否严格大于配置的不合格率阈值（等于阈值不算超阈）。 */
+  exceedsThreshold  Boolean         @default(false)
+  /** R09F：不合格原因码（存在不合格量时必填）。 */
+  defectReasonCode  String?
+  /** R09F：不合格原因补充说明。 */
+  defectReasonNote  String?
   /** R09F：1 = 首次检验，>1 = 对上一轮返工量的复检。 */
   round             Int             @default(1)
   parentQcRecordId  String?         @db.Uuid
@@ -511,6 +524,8 @@ model QCDecision {
   releasedQty Int
   /** R09F：SCRAP 决策下本记录不合格量全部报废；REWORK/PASS 为 0。 */
   scrapQty    Int            @default(0)
+  /** R09F：决策原因（SCRAP 报废时必填）。 */
+  reason      String?
   decidedById String         @db.Uuid
   decidedBy   AdminUser      @relation("QCDecidedBy", fields: [decidedById], references: [id])
   createdAt   DateTime       @default(now())
@@ -727,6 +742,29 @@ model TimelineEvent {
 
   @@index([orderId, createdAt])
   @@map("timeline_events")
+}
+
+/** R15F：订单利润快照与版本标识；每次影响成本/收入的写操作自动留存一条新版本。 */
+model OrderProfitSnapshot {
+  id             String    @id @default(uuid()) @db.Uuid
+  orderId        String    @db.Uuid
+  order          Order     @relation(fields: [orderId], references: [id])
+  version        Int
+  formulaVersion String    @default("v1.0")
+  triggerEvent   String
+  sales          Decimal   @db.Decimal(12, 2)
+  purchaseCost   Decimal   @db.Decimal(12, 2)
+  productionCost Decimal   @db.Decimal(12, 2)
+  platingCost    Decimal   @db.Decimal(12, 2)
+  profit         Decimal   @db.Decimal(12, 2)
+  marginPercent  Decimal   @db.Decimal(18, 2)
+  actorId        String    @db.Uuid
+  actor          AdminUser @relation(fields: [actorId], references: [id])
+  createdAt      DateTime  @default(now())
+
+  @@unique([orderId, version])
+  @@index([orderId, createdAt])
+  @@map("order_profit_snapshots")
 }
 
 // ---------- 幂等与编号 ----------

@@ -21,6 +21,7 @@ const MAX_ROWS = 10_000;
 
 const COLUMNS: XlsxColumn[] = [
   { header: '订单号', width: 20 },
+  { header: '外部单号', width: 20 },
   { header: '客户', width: 22 },
   { header: '联系人', width: 14 },
   { header: '交期', width: 12 },
@@ -74,6 +75,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
           ? {
               OR: [
                 { orderNo: { contains: query.keyword, mode: 'insensitive' as const } },
+                { externalOrderNo: { contains: query.keyword, mode: 'insensitive' as const } },
                 { customerName: { contains: query.keyword, mode: 'insensitive' as const } },
                 {
                   items: {
@@ -103,6 +105,7 @@ export async function exportRoutes(app: FastifyInstance): Promise<void> {
 
         return [
           order.orderNo,
+          order.externalOrderNo ?? '',
           order.customerName,
           order.customerContact ?? '',
           dateKey(order.dueDate),

@@ -330,4 +330,82 @@ describe('电镀外协（R06F）', () => {
     expect(dashboard.status).toBe(200);
     expect(Number(dashboard.body.data.profit.platingCost)).toBeGreaterThanOrEqual(50);
   });
+
+  it('部分电镀下发生产后（IN_PRODUCTION），剩余电镀单不能再改删或发送收货（P1-4）', async () => {
+    const { orderId, purchaseItemId } = await createOrderWithPurchase(true);
+    const first = await admin('POST', `/api/v1/orders/${orderId}/plating-orders`, {
+      purchaseItemId,
+      supplierId: platingSupplierId,
+      quantity: 20,
+      unitPrice: '2.50',
+    });
+    expect(first.status).toBe(201);
+    const firstId = first.body.data.flow.plating.orders[0].id as string;
+
+    await logistics('POST', `/api/v1/plating-orders/${firstId}/send`);
+    await logistics('POST', `/api/v1/plating-orders/${firstId}/receive`);
+
+    const second = await admin('POST', `/api/v1/orders/${orderId}/plating-orders`, {
+      purchaseItemId,
+      supplierId: platingSupplierId,
+      quantity: 30,
+      unitPrice: '2.50',
+    });
+    expect(second.status).toBe(201);
+    const secondId = second.body.data.flow.plating.orders[1].id as string;
+
+    const dispatched = await admin('POST', `/api/v1/orders/${orderId}/productions`, {
+      departmentId: fx.departments.PROD,
+      processName: '车削',
+      quantity: 20,
+      unitPrice: '2.00',
+    });
+    expect(dispatched.status).toBe(201);
+
+    const patchRes = await admin('PATCH', `/api/v1/plating-orders/${secondId}`, { quantity: 25 });
+    expect(patchRes.status).toBe(409);
+    expect(patchRes.body.error?.code).toBe('ORDER_STATUS_CONFLICT');
+
+    const delRes = await admin('DELETE', `/api/v1/plating-orders/${secondId}`);
+    expect(delRes.status).toBe(409);
+    expect(delRes.body.error?.code).toBe('ORDER_STATUS_CONFLICT');
+
+    const sendRes = await logistics('POST', `/api/v1/plating-orders/${secondId}/send`);
+    expect(sendRes.status).toBe(409);
+    expect(sendRes.body.error?.code).toBe('ORDER_STATUS_CONFLICT');
+
+    const recvRes = await logistics('POST', `/api/v1/plating-orders/${secondId}/receive`);
+    expect(recvRes.status).toBe(409);
+    expect(recvRes.body.error?.code).toBe('ORDER_STATUS_CONFLICT');
+  });
+
+  it('需电镀采购到货后自动出现在管理员待办（create-plating），建单后转入物流待办（send-plating）', async () => {
+    const { orderId, purchaseItemId } = await createOrderWithPurchase(true);
+
+    const adminTasksBefore = await admin('GET', '/api/v1/tasks');
+    expect(adminTasksBefore.status).toBe(200);
+    const createTask = (
+      adminTasksBefore.body.data as Array<{ id: string; action: string; taskQty: number }>
+    ).find((item) => item.id === orderId);
+    expect(createTask).toMatchObject({ id: orderId, action: 'create-plating', taskQty: 100 });
+
+    const created = await admin('POST', `/api/v1/orders/${orderId}/plating-orders`, {
+      purchaseItemId,
+      supplierId: platingSupplierId,
+      quantity: 100,
+      unitPrice: '2.50',
+    });
+    expect(created.status).toBe(201);
+
+    const adminTasksAfter = await admin('GET', '/api/v1/tasks');
+    expect(
+      (adminTasksAfter.body.data as Array<{ id: string }>).some((item) => item.id === orderId),
+    ).toBe(false);
+
+    const logTasks = await logistics('GET', '/api/v1/tasks');
+    const sendTask = (
+      logTasks.body.data as Array<{ id: string; action: string; taskQty: number }>
+    ).find((item) => item.id === orderId);
+    expect(sendTask).toMatchObject({ id: orderId, action: 'send-plating', taskQty: 100 });
+  });
 });

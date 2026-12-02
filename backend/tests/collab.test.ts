@@ -407,6 +407,7 @@ describe('异常下发复核（R22F × R09F）', () => {
       inspectedQty: 20,
       qualifiedQty: 18,
       unqualifiedQty: 2,
+      defectReasonCode: 'SURFACE_DEFECT',
     });
     expect(initial.status, JSON.stringify(initial.body)).toBe(201);
     const initialId = initial.body.data.flow.qc.id as string;

@@ -16,6 +16,8 @@ const envSchema = z.object({
   SEED_DEMO_PASSWORD: z.string().min(8).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   UPLOAD_DIR: z.string().optional(),
+  /** R09F：质检不合格率阈值（百分比，默认 20%，严格大于触发超阈标记）。 */
+  QC_DEFECT_THRESHOLD_PERCENT: z.coerce.number().min(0).max(100).default(20),
 });
 
 const env = envSchema.parse(process.env);
@@ -49,6 +51,7 @@ export const config = {
   seedDemoPassword: env.SEED_DEMO_PASSWORD,
   logLevel: env.LOG_LEVEL,
   uploadDir: env.UPLOAD_DIR ?? 'storage/uploads',
+  qcDefectThresholdPercent: env.QC_DEFECT_THRESHOLD_PERCENT,
   sessionCookieName: 'xuzao_session',
 } as const;
 

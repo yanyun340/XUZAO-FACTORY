@@ -1,7 +1,7 @@
 # 数据字典与迁移
 
 版本：0.4.0｜对应：`backend/prisma/schema.prisma` 与最新迁移
-更新时间：2026-11-28
+更新时间：2026-11-30
 
 ## 1. 全局约定
 
@@ -87,7 +87,7 @@
 | `name` | string | 名称 | 必填 |
 | `contact` | string? | 联系人 | 客户联系人对现场角色隐藏 |
 | `phone` | string? | 电话 | |
-| `type` | enum `SupplierType`，NORMAL | 普通供应商 / 电镀厂商（R02F） | 仅类型标记，电镀业务链路仍是未选做 |
+| `type` | enum `SupplierType`，NORMAL | 普通供应商 / 电镀厂商（R02F） | 用于区分普通采购供应商与电镀外协厂商（R06F） |
 | `active` | bool，true | 启用状态 | 停用后不能用于新订单/新采购，历史记录不受影响 |
 
 ### `parts` 配件
@@ -115,6 +115,7 @@
 | 字段 | 类型 / 默认 | 含义 | 约束/索引 |
 | --- | --- | --- | --- |
 | `orderNo` | string | 系统号 `XZ-YYYYMMDD-0001` | UNIQUE |
+| `externalOrderNo` | string? | 人工外部单号（R03F），仅搜索与展示，不代替内部关联 | 索引 |
 | `customerId` | uuid | 客户 | FK |
 | `customerName` | string | **创建时快照** | 客户改名不回写 |
 | `customerContact` | string? | **创建时快照**（未传则取客户默认联系人） | |
@@ -170,8 +171,20 @@ M 交付按“单产品”验收，但表结构允许一单多条明细；当前
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
-| `qc_records` | `productionOrderId`、`inspectedQty`、`qualifiedQty`、`unqualifiedQty`、`round`、`parentQcRecordId`、`operatorId`、`voidedAt`/`voidedById`/`voidReason` | 合格 + 不合格必须等于检验量；`round=1` 为首检（可分批，累计 ≤ 生产量），`>1` 为返工复检且必须有父记录；原记录不被覆盖；作废记录不计入数量，也不阻塞新一轮录入 |
-| `qc_decisions` | `qcRecordId`（UNIQUE）、`decision`、`releasedQty`、`scrapQty`、`decidedById`、`voidedAt`/`voidReason` | `PASS` 要求不合格 = 0；`REWORK`/`SCRAP` 要求不合格 > 0；三种决策都设 `releasedQty = qualifiedQty`，`scrapQty` 仅 `SCRAP` 非 0；一条记录只有一条决策；R12F 撤销记录时决策同事务作废，作废决策视同未决策 |
+| `qc_records` | `productionOrderId`、`inspectedQty`、`qualifiedQty`、`unqualifiedQty`、`defectReasonCode?`、`round`、`parentQcRecordId`、`operatorId`、`voidedAt`/`voidedById`/`voidReason` | 合格 + 不合格必须等于检验量；有不合格量时必选 6 类原因码；`round=1` 为首检（可分批，累计 ≤ 生产量），`>1` 为返工复检且必须有父记录；原记录不被覆盖；作废记录不计入数量，也不阻塞新一轮录入 |
+| `qc_decisions` | `qcRecordId`（UNIQUE）、`decision`、`releasedQty`、`scrapQty`、`scrapReason?`、`decidedById`、`voidedAt`/`voidReason` | `PASS` 要求不合格 = 0；`REWORK`/`SCRAP` 要求不合格 > 0（`SCRAP` 必填报废原因）；三种决策都设 `releasedQty = qualifiedQty`，`scrapQty` 仅 `SCRAP` 非 0；一条记录只有一条决策；R12F 撤销记录时决策同事务作废，作废决策视同未决策 |
+
+### `order_profit_snapshots` 订单利润快照（R15F）
+
+| 字段 | 类型 / 默认 | 含义 | 约束/索引 |
+| --- | --- | --- | --- |
+| `orderId` | uuid | 所属订单 | FK，UNIQUE `(orderId, version)` |
+| `version` | int | 订单内单调递增快照版本号 | |
+| `formulaVersion` | string | 口径版本标识（当前 `v1.0`） | |
+| `triggerEvent` | string | 触发快照的业务事件 | |
+| `sales` / `purchaseCost` / `productionCost` / `platingCost` / `profit` | `Decimal(12,2)` | 销售额、各项成本与预计利润 | |
+| `marginPercent` | `Decimal(18,2)` | 毛利率（%）；销售额为 0 时为 0 | 兼容极端负毛利 |
+| `actorId` / `createdAt` | uuid / datetime | 触发人 / 创建时间 | 索引 `(orderId, createdAt)` |
 
 ### `packing_records` / `shipment_records`
 
@@ -316,7 +329,7 @@ M 交付按“单产品”验收，但表结构允许一单多条明细；当前
 
 | 项 | 说明 |
 | --- | --- |
-| 迁移文件 | 初始迁移 `20261104112845_init`；增量迁移见 `backend/prisma/migrations/`（共 12 个迁移，最新为 `20261128140000_session_version`，为 `sessions` 增加 `sessionVersion` 列，紧接 `20261125160849_record_void`） |
+| 迁移文件 | 初始迁移 `20261104112845_init`；增量迁移见 `backend/prisma/migrations/`（共 14 个迁移，最新为 `20261130230000_margin_percent_precision`，紧接 `20261130120000_r03f_r09f_r15f`） |
 | 测试库 | `prisma migrate deploy` 由 `backend/tests/global-setup.ts` 自动执行，然后清空业务表 |
 | 演示数据 | `backend/prisma/seed-demo.ts`，按唯一业务键 upsert，可重复执行；生产环境直接拒绝 |
 | 编号同步 | `syncCodeSequences` 在夹具/种子写入硬编码编码后抬高计数器，避免自动编号撞唯一键 |

@@ -2,6 +2,13 @@
 
 遵循 Keep a Changelog 的写法；版本号从 0.1.0 起，日期为本地日期（Asia/Shanghai）。
 
+## [0.4.0] - 2026-12-02（R03F/R09F/R15F 增强与全量审查修复）
+
+- **R03F / R09F / R15F 增强**：新增外部单号与负责人筛选/校验（`GET /orders/owners`、`OWNER_INVALID`）；质检新增 6 类不合格原因码、可配置超阈预警（默认 20%）与报废原因；新增 `order_profit_snapshots` 利润快照表（`marginPercent Decimal(18,2)`）及 `GET /orders/:id/profit-snapshots` 历史查询。
+- **安全与并发修复**：修复流式 multipart 上传绕过 CSRF `Origin` 校验（P0-1）；管理员 `/undo` 统一遵循 10 分钟窗口；电镀单改删收发增加订单 `PURCHASING` 状态守卫；异常复核增加订单行锁；未授权设备告警去重改用 `Asia/Shanghai` 业务日；幂等键过期不再重放并新增定时清理任务；`restore.ts` 加载 `.env` 并消除 `FSTDEP023` / `DEP0190` 弃用告警。
+- **待办与前端体验**：补齐管理员 `create-plating` 待办动作与 `qc-entry`/`qc-decision` 精确数量计算；修复 `NewOrderPage` Hook 顺序、利润快照历史自动刷新、订单总览/详情/库存三视口（1440/1024/390）响应式布局与电镀表单顶部对齐。
+- **验证**：`npm run typecheck`、`npm run build` 通过；`npm run test` **17 文件 / 194 用例**全部通过（含真实事务中途失败注入回滚测试）；33 表 / 2800 行 / 4 附件隔离备份恢复演练核对一致。
+
 ## [0.4.0] - 2026-11-28（安全与质量加固）
 
 在 0.4.0 基础上完成全仓代码质量、安全与备份恢复专项修复：

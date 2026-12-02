@@ -27,6 +27,7 @@ export type AggregateOrder = {
 export type OrderMinAggregateOutputType = {
   id: string | null
   orderNo: string | null
+  externalOrderNo: string | null
   customerId: string | null
   customerName: string | null
   customerContact: string | null
@@ -43,6 +44,7 @@ export type OrderMinAggregateOutputType = {
 export type OrderMaxAggregateOutputType = {
   id: string | null
   orderNo: string | null
+  externalOrderNo: string | null
   customerId: string | null
   customerName: string | null
   customerContact: string | null
@@ -59,6 +61,7 @@ export type OrderMaxAggregateOutputType = {
 export type OrderCountAggregateOutputType = {
   id: number
   orderNo: number
+  externalOrderNo: number
   customerId: number
   customerName: number
   customerContact: number
@@ -77,6 +80,7 @@ export type OrderCountAggregateOutputType = {
 export type OrderMinAggregateInputType = {
   id?: true
   orderNo?: true
+  externalOrderNo?: true
   customerId?: true
   customerName?: true
   customerContact?: true
@@ -93,6 +97,7 @@ export type OrderMinAggregateInputType = {
 export type OrderMaxAggregateInputType = {
   id?: true
   orderNo?: true
+  externalOrderNo?: true
   customerId?: true
   customerName?: true
   customerContact?: true
@@ -109,6 +114,7 @@ export type OrderMaxAggregateInputType = {
 export type OrderCountAggregateInputType = {
   id?: true
   orderNo?: true
+  externalOrderNo?: true
   customerId?: true
   customerName?: true
   customerContact?: true
@@ -198,6 +204,7 @@ export type OrderGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type OrderGroupByOutputType = {
   id: string
   orderNo: string
+  externalOrderNo: string | null
   customerId: string
   customerName: string
   customerContact: string | null
@@ -235,6 +242,7 @@ export type OrderWhereInput = {
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   id?: Prisma.UuidFilter<"Order"> | string
   orderNo?: Prisma.StringFilter<"Order"> | string
+  externalOrderNo?: Prisma.StringNullableFilter<"Order"> | string | null
   customerId?: Prisma.UuidFilter<"Order"> | string
   customerName?: Prisma.StringFilter<"Order"> | string
   customerContact?: Prisma.StringNullableFilter<"Order"> | string | null
@@ -258,11 +266,13 @@ export type OrderWhereInput = {
   timelineEvents?: Prisma.TimelineEventListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   exceptions?: Prisma.TabletExceptionListRelationFilter
+  profitSnapshots?: Prisma.OrderProfitSnapshotListRelationFilter
 }
 
 export type OrderOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   orderNo?: Prisma.SortOrder
+  externalOrderNo?: Prisma.SortOrderInput | Prisma.SortOrder
   customerId?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerContact?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -286,6 +296,7 @@ export type OrderOrderByWithRelationInput = {
   timelineEvents?: Prisma.TimelineEventOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   exceptions?: Prisma.TabletExceptionOrderByRelationAggregateInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotOrderByRelationAggregateInput
 }
 
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
@@ -294,6 +305,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   OR?: Prisma.OrderWhereInput[]
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
+  externalOrderNo?: Prisma.StringNullableFilter<"Order"> | string | null
   customerId?: Prisma.UuidFilter<"Order"> | string
   customerName?: Prisma.StringFilter<"Order"> | string
   customerContact?: Prisma.StringNullableFilter<"Order"> | string | null
@@ -317,11 +329,13 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   timelineEvents?: Prisma.TimelineEventListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   exceptions?: Prisma.TabletExceptionListRelationFilter
+  profitSnapshots?: Prisma.OrderProfitSnapshotListRelationFilter
 }, "id" | "orderNo">
 
 export type OrderOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   orderNo?: Prisma.SortOrder
+  externalOrderNo?: Prisma.SortOrderInput | Prisma.SortOrder
   customerId?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerContact?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -344,6 +358,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   NOT?: Prisma.OrderScalarWhereWithAggregatesInput | Prisma.OrderScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"Order"> | string
   orderNo?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  externalOrderNo?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   customerId?: Prisma.UuidWithAggregatesFilter<"Order"> | string
   customerName?: Prisma.StringWithAggregatesFilter<"Order"> | string
   customerContact?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
@@ -360,6 +375,7 @@ export type OrderScalarWhereWithAggregatesInput = {
 export type OrderCreateInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -380,11 +396,13 @@ export type OrderCreateInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -405,11 +423,13 @@ export type OrderUncheckedCreateInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -430,11 +450,13 @@ export type OrderUpdateInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -455,11 +477,13 @@ export type OrderUncheckedUpdateInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -476,6 +500,7 @@ export type OrderCreateManyInput = {
 export type OrderUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -489,6 +514,7 @@ export type OrderUpdateManyMutationInput = {
 export type OrderUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -515,6 +541,7 @@ export type OrderOrderByRelationAggregateInput = {
 export type OrderCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   orderNo?: Prisma.SortOrder
+  externalOrderNo?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerContact?: Prisma.SortOrder
@@ -531,6 +558,7 @@ export type OrderCountOrderByAggregateInput = {
 export type OrderMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   orderNo?: Prisma.SortOrder
+  externalOrderNo?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerContact?: Prisma.SortOrder
@@ -547,6 +575,7 @@ export type OrderMaxOrderByAggregateInput = {
 export type OrderMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   orderNo?: Prisma.SortOrder
+  externalOrderNo?: Prisma.SortOrder
   customerId?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerContact?: Prisma.SortOrder
@@ -830,9 +859,24 @@ export type OrderUpdateOneRequiredWithoutTimelineEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutTimelineEventsInput, Prisma.OrderUpdateWithoutTimelineEventsInput>, Prisma.OrderUncheckedUpdateWithoutTimelineEventsInput>
 }
 
+export type OrderCreateNestedOneWithoutProfitSnapshotsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedCreateWithoutProfitSnapshotsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutProfitSnapshotsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneRequiredWithoutProfitSnapshotsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedCreateWithoutProfitSnapshotsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutProfitSnapshotsInput
+  upsert?: Prisma.OrderUpsertWithoutProfitSnapshotsInput
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutProfitSnapshotsInput, Prisma.OrderUpdateWithoutProfitSnapshotsInput>, Prisma.OrderUncheckedUpdateWithoutProfitSnapshotsInput>
+}
+
 export type OrderCreateWithoutCreatedByInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -852,11 +896,13 @@ export type OrderCreateWithoutCreatedByInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutCreatedByInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -876,6 +922,7 @@ export type OrderUncheckedCreateWithoutCreatedByInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutCreatedByInput = {
@@ -891,6 +938,7 @@ export type OrderCreateManyCreatedByInputEnvelope = {
 export type OrderCreateWithoutOwnerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -910,11 +958,13 @@ export type OrderCreateWithoutOwnerInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutOwnerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -934,6 +984,7 @@ export type OrderUncheckedCreateWithoutOwnerInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutOwnerInput = {
@@ -968,6 +1019,7 @@ export type OrderScalarWhereInput = {
   NOT?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
   id?: Prisma.UuidFilter<"Order"> | string
   orderNo?: Prisma.StringFilter<"Order"> | string
+  externalOrderNo?: Prisma.StringNullableFilter<"Order"> | string | null
   customerId?: Prisma.UuidFilter<"Order"> | string
   customerName?: Prisma.StringFilter<"Order"> | string
   customerContact?: Prisma.StringNullableFilter<"Order"> | string | null
@@ -1000,6 +1052,7 @@ export type OrderUpdateManyWithWhereWithoutOwnerInput = {
 export type OrderCreateWithoutCustomerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1019,11 +1072,13 @@ export type OrderCreateWithoutCustomerInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutCustomerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1043,6 +1098,7 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutCustomerInput = {
@@ -1074,6 +1130,7 @@ export type OrderUpdateManyWithWhereWithoutCustomerInput = {
 export type OrderCreateWithoutItemsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1093,11 +1150,13 @@ export type OrderCreateWithoutItemsInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutItemsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1117,6 +1176,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutItemsInput = {
@@ -1138,6 +1198,7 @@ export type OrderUpdateToOneWithWhereWithoutItemsInput = {
 export type OrderUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1157,11 +1218,13 @@ export type OrderUpdateWithoutItemsInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1181,11 +1244,13 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutPurchaseOrdersInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1205,11 +1270,13 @@ export type OrderCreateWithoutPurchaseOrdersInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutPurchaseOrdersInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1229,6 +1296,7 @@ export type OrderUncheckedCreateWithoutPurchaseOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutPurchaseOrdersInput = {
@@ -1250,6 +1318,7 @@ export type OrderUpdateToOneWithWhereWithoutPurchaseOrdersInput = {
 export type OrderUpdateWithoutPurchaseOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1269,11 +1338,13 @@ export type OrderUpdateWithoutPurchaseOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutPurchaseOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1293,11 +1364,13 @@ export type OrderUncheckedUpdateWithoutPurchaseOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutPlatingOrdersInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1317,11 +1390,13 @@ export type OrderCreateWithoutPlatingOrdersInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutPlatingOrdersInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1341,6 +1416,7 @@ export type OrderUncheckedCreateWithoutPlatingOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutPlatingOrdersInput = {
@@ -1362,6 +1438,7 @@ export type OrderUpdateToOneWithWhereWithoutPlatingOrdersInput = {
 export type OrderUpdateWithoutPlatingOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1381,11 +1458,13 @@ export type OrderUpdateWithoutPlatingOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutPlatingOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1405,11 +1484,13 @@ export type OrderUncheckedUpdateWithoutPlatingOrdersInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutProductionsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1429,11 +1510,13 @@ export type OrderCreateWithoutProductionsInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutProductionsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1453,6 +1536,7 @@ export type OrderUncheckedCreateWithoutProductionsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutProductionsInput = {
@@ -1474,6 +1558,7 @@ export type OrderUpdateToOneWithWhereWithoutProductionsInput = {
 export type OrderUpdateWithoutProductionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1493,11 +1578,13 @@ export type OrderUpdateWithoutProductionsInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutProductionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1517,11 +1604,13 @@ export type OrderUncheckedUpdateWithoutProductionsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutPackingRecordsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1541,11 +1630,13 @@ export type OrderCreateWithoutPackingRecordsInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutPackingRecordsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1565,6 +1656,7 @@ export type OrderUncheckedCreateWithoutPackingRecordsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutPackingRecordsInput = {
@@ -1586,6 +1678,7 @@ export type OrderUpdateToOneWithWhereWithoutPackingRecordsInput = {
 export type OrderUpdateWithoutPackingRecordsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1605,11 +1698,13 @@ export type OrderUpdateWithoutPackingRecordsInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutPackingRecordsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1629,11 +1724,13 @@ export type OrderUncheckedUpdateWithoutPackingRecordsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutShipmentsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1653,11 +1750,13 @@ export type OrderCreateWithoutShipmentsInput = {
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutShipmentsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1677,6 +1776,7 @@ export type OrderUncheckedCreateWithoutShipmentsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutShipmentsInput = {
@@ -1698,6 +1798,7 @@ export type OrderUpdateToOneWithWhereWithoutShipmentsInput = {
 export type OrderUpdateWithoutShipmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1717,11 +1818,13 @@ export type OrderUpdateWithoutShipmentsInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutShipmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1741,11 +1844,13 @@ export type OrderUncheckedUpdateWithoutShipmentsInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutNotificationsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1765,11 +1870,13 @@ export type OrderCreateWithoutNotificationsInput = {
   shipments?: Prisma.ShipmentRecordCreateNestedManyWithoutOrderInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutNotificationsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1789,6 +1896,7 @@ export type OrderUncheckedCreateWithoutNotificationsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutOrderInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutNotificationsInput = {
@@ -1810,6 +1918,7 @@ export type OrderUpdateToOneWithWhereWithoutNotificationsInput = {
 export type OrderUpdateWithoutNotificationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1829,11 +1938,13 @@ export type OrderUpdateWithoutNotificationsInput = {
   shipments?: Prisma.ShipmentRecordUpdateManyWithoutOrderNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutNotificationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1853,11 +1964,13 @@ export type OrderUncheckedUpdateWithoutNotificationsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutOrderNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutExceptionsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1877,11 +1990,13 @@ export type OrderCreateWithoutExceptionsInput = {
   shipments?: Prisma.ShipmentRecordCreateNestedManyWithoutOrderInput
   timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutExceptionsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -1901,6 +2016,7 @@ export type OrderUncheckedCreateWithoutExceptionsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutOrderInput
   timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutExceptionsInput = {
@@ -1922,6 +2038,7 @@ export type OrderUpdateToOneWithWhereWithoutExceptionsInput = {
 export type OrderUpdateWithoutExceptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1941,11 +2058,13 @@ export type OrderUpdateWithoutExceptionsInput = {
   shipments?: Prisma.ShipmentRecordUpdateManyWithoutOrderNestedInput
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutExceptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1965,11 +2084,13 @@ export type OrderUncheckedUpdateWithoutExceptionsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutOrderNestedInput
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutTimelineEventsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -1989,11 +2110,13 @@ export type OrderCreateWithoutTimelineEventsInput = {
   shipments?: Prisma.ShipmentRecordCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutTimelineEventsInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -2013,6 +2136,7 @@ export type OrderUncheckedCreateWithoutTimelineEventsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutOrderInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
   exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutTimelineEventsInput = {
@@ -2034,6 +2158,7 @@ export type OrderUpdateToOneWithWhereWithoutTimelineEventsInput = {
 export type OrderUpdateWithoutTimelineEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2053,11 +2178,13 @@ export type OrderUpdateWithoutTimelineEventsInput = {
   shipments?: Prisma.ShipmentRecordUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutTimelineEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2077,11 +2204,133 @@ export type OrderUncheckedUpdateWithoutTimelineEventsInput = {
   shipments?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutProfitSnapshotsInput = {
+  id?: string
+  orderNo: string
+  externalOrderNo?: string | null
+  customerName: string
+  customerContact?: string | null
+  dueDate: Date | string
+  remark?: string | null
+  status?: $Enums.OrderStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  customer: Prisma.CustomerCreateNestedOneWithoutOrdersInput
+  createdBy: Prisma.AdminUserCreateNestedOneWithoutOrdersCreatedInput
+  owner?: Prisma.AdminUserCreateNestedOneWithoutOrdersOwnedInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrderInput
+  platingOrders?: Prisma.PlatingOrderCreateNestedManyWithoutOrderInput
+  productions?: Prisma.ProductionOrderCreateNestedManyWithoutOrderInput
+  packingRecords?: Prisma.PackingRecordCreateNestedManyWithoutOrderInput
+  shipments?: Prisma.ShipmentRecordCreateNestedManyWithoutOrderInput
+  timelineEvents?: Prisma.TimelineEventCreateNestedManyWithoutOrderInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrderInput
+  exceptions?: Prisma.TabletExceptionCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutProfitSnapshotsInput = {
+  id?: string
+  orderNo: string
+  externalOrderNo?: string | null
+  customerId: string
+  customerName: string
+  customerContact?: string | null
+  dueDate: Date | string
+  remark?: string | null
+  status?: $Enums.OrderStatus
+  createdById: string
+  ownerId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  completedAt?: Date | string | null
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrderInput
+  platingOrders?: Prisma.PlatingOrderUncheckedCreateNestedManyWithoutOrderInput
+  productions?: Prisma.ProductionOrderUncheckedCreateNestedManyWithoutOrderInput
+  packingRecords?: Prisma.PackingRecordUncheckedCreateNestedManyWithoutOrderInput
+  shipments?: Prisma.ShipmentRecordUncheckedCreateNestedManyWithoutOrderInput
+  timelineEvents?: Prisma.TimelineEventUncheckedCreateNestedManyWithoutOrderInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrderInput
+  exceptions?: Prisma.TabletExceptionUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutProfitSnapshotsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedCreateWithoutProfitSnapshotsInput>
+}
+
+export type OrderUpsertWithoutProfitSnapshotsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedUpdateWithoutProfitSnapshotsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedCreateWithoutProfitSnapshotsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutProfitSnapshotsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutProfitSnapshotsInput, Prisma.OrderUncheckedUpdateWithoutProfitSnapshotsInput>
+}
+
+export type OrderUpdateWithoutProfitSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  remark?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  customer?: Prisma.CustomerUpdateOneRequiredWithoutOrdersNestedInput
+  createdBy?: Prisma.AdminUserUpdateOneRequiredWithoutOrdersCreatedNestedInput
+  owner?: Prisma.AdminUserUpdateOneWithoutOrdersOwnedNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrderNestedInput
+  platingOrders?: Prisma.PlatingOrderUpdateManyWithoutOrderNestedInput
+  productions?: Prisma.ProductionOrderUpdateManyWithoutOrderNestedInput
+  packingRecords?: Prisma.PackingRecordUpdateManyWithoutOrderNestedInput
+  shipments?: Prisma.ShipmentRecordUpdateManyWithoutOrderNestedInput
+  timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
+  exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutProfitSnapshotsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  customerName?: Prisma.StringFieldUpdateOperationsInput | string
+  customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  remark?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrderNestedInput
+  platingOrders?: Prisma.PlatingOrderUncheckedUpdateManyWithoutOrderNestedInput
+  productions?: Prisma.ProductionOrderUncheckedUpdateManyWithoutOrderNestedInput
+  packingRecords?: Prisma.PackingRecordUncheckedUpdateManyWithoutOrderNestedInput
+  shipments?: Prisma.ShipmentRecordUncheckedUpdateManyWithoutOrderNestedInput
+  timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
+  exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyCreatedByInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -2097,6 +2346,7 @@ export type OrderCreateManyCreatedByInput = {
 export type OrderCreateManyOwnerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerId: string
   customerName: string
   customerContact?: string | null
@@ -2112,6 +2362,7 @@ export type OrderCreateManyOwnerInput = {
 export type OrderUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2131,11 +2382,13 @@ export type OrderUpdateWithoutCreatedByInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2155,11 +2408,13 @@ export type OrderUncheckedUpdateWithoutCreatedByInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2175,6 +2430,7 @@ export type OrderUncheckedUpdateManyWithoutCreatedByInput = {
 export type OrderUpdateWithoutOwnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2194,11 +2450,13 @@ export type OrderUpdateWithoutOwnerInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutOwnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2218,11 +2476,13 @@ export type OrderUncheckedUpdateWithoutOwnerInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutOwnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2238,6 +2498,7 @@ export type OrderUncheckedUpdateManyWithoutOwnerInput = {
 export type OrderCreateManyCustomerInput = {
   id?: string
   orderNo: string
+  externalOrderNo?: string | null
   customerName: string
   customerContact?: string | null
   dueDate: Date | string
@@ -2253,6 +2514,7 @@ export type OrderCreateManyCustomerInput = {
 export type OrderUpdateWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2272,11 +2534,13 @@ export type OrderUpdateWithoutCustomerInput = {
   timelineEvents?: Prisma.TimelineEventUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2296,11 +2560,13 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   timelineEvents?: Prisma.TimelineEventUncheckedUpdateManyWithoutOrderNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrderNestedInput
   exceptions?: Prisma.TabletExceptionUncheckedUpdateManyWithoutOrderNestedInput
+  profitSnapshots?: Prisma.OrderProfitSnapshotUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutCustomerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  externalOrderNo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerContact?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2328,6 +2594,7 @@ export type OrderCountOutputType = {
   timelineEvents: number
   notifications: number
   exceptions: number
+  profitSnapshots: number
 }
 
 export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2340,6 +2607,7 @@ export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   timelineEvents?: boolean | OrderCountOutputTypeCountTimelineEventsArgs
   notifications?: boolean | OrderCountOutputTypeCountNotificationsArgs
   exceptions?: boolean | OrderCountOutputTypeCountExceptionsArgs
+  profitSnapshots?: boolean | OrderCountOutputTypeCountProfitSnapshotsArgs
 }
 
 /**
@@ -2415,10 +2683,18 @@ export type OrderCountOutputTypeCountExceptionsArgs<ExtArgs extends runtime.Type
   where?: Prisma.TabletExceptionWhereInput
 }
 
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountProfitSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrderProfitSnapshotWhereInput
+}
+
 
 export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   orderNo?: boolean
+  externalOrderNo?: boolean
   customerId?: boolean
   customerName?: boolean
   customerContact?: boolean
@@ -2442,12 +2718,14 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   timelineEvents?: boolean | Prisma.Order$timelineEventsArgs<ExtArgs>
   notifications?: boolean | Prisma.Order$notificationsArgs<ExtArgs>
   exceptions?: boolean | Prisma.Order$exceptionsArgs<ExtArgs>
+  profitSnapshots?: boolean | Prisma.Order$profitSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   orderNo?: boolean
+  externalOrderNo?: boolean
   customerId?: boolean
   customerName?: boolean
   customerContact?: boolean
@@ -2467,6 +2745,7 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   orderNo?: boolean
+  externalOrderNo?: boolean
   customerId?: boolean
   customerName?: boolean
   customerContact?: boolean
@@ -2486,6 +2765,7 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type OrderSelectScalar = {
   id?: boolean
   orderNo?: boolean
+  externalOrderNo?: boolean
   customerId?: boolean
   customerName?: boolean
   customerContact?: boolean
@@ -2499,7 +2779,7 @@ export type OrderSelectScalar = {
   completedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "customerName" | "customerContact" | "dueDate" | "remark" | "status" | "createdById" | "ownerId" | "createdAt" | "updatedAt" | "completedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "externalOrderNo" | "customerId" | "customerName" | "customerContact" | "dueDate" | "remark" | "status" | "createdById" | "ownerId" | "createdAt" | "updatedAt" | "completedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.AdminUserDefaultArgs<ExtArgs>
@@ -2513,6 +2793,7 @@ export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   timelineEvents?: boolean | Prisma.Order$timelineEventsArgs<ExtArgs>
   notifications?: boolean | Prisma.Order$notificationsArgs<ExtArgs>
   exceptions?: boolean | Prisma.Order$exceptionsArgs<ExtArgs>
+  profitSnapshots?: boolean | Prisma.Order$profitSnapshotsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2541,10 +2822,15 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     timelineEvents: Prisma.$TimelineEventPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     exceptions: Prisma.$TabletExceptionPayload<ExtArgs>[]
+    profitSnapshots: Prisma.$OrderProfitSnapshotPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     orderNo: string
+    /**
+     * * R03F：人工外部单号，仅搜索与展示，不代替内部关联。
+     */
+    externalOrderNo: string | null
     customerId: string
     customerName: string
     customerContact: string | null
@@ -2965,6 +3251,7 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
   timelineEvents<T extends Prisma.Order$timelineEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$timelineEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimelineEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Order$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   exceptions<T extends Prisma.Order$exceptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$exceptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TabletExceptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  profitSnapshots<T extends Prisma.Order$profitSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$profitSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderProfitSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2996,6 +3283,7 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
 export interface OrderFieldRefs {
   readonly id: Prisma.FieldRef<"Order", 'String'>
   readonly orderNo: Prisma.FieldRef<"Order", 'String'>
+  readonly externalOrderNo: Prisma.FieldRef<"Order", 'String'>
   readonly customerId: Prisma.FieldRef<"Order", 'String'>
   readonly customerName: Prisma.FieldRef<"Order", 'String'>
   readonly customerContact: Prisma.FieldRef<"Order", 'String'>
@@ -3640,6 +3928,30 @@ export type Order$exceptionsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.TabletExceptionScalarFieldEnum | Prisma.TabletExceptionScalarFieldEnum[]
+}
+
+/**
+ * Order.profitSnapshots
+ */
+export type Order$profitSnapshotsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderProfitSnapshot
+   */
+  select?: Prisma.OrderProfitSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrderProfitSnapshot
+   */
+  omit?: Prisma.OrderProfitSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrderProfitSnapshotInclude<ExtArgs> | null
+  where?: Prisma.OrderProfitSnapshotWhereInput
+  orderBy?: Prisma.OrderProfitSnapshotOrderByWithRelationInput | Prisma.OrderProfitSnapshotOrderByWithRelationInput[]
+  cursor?: Prisma.OrderProfitSnapshotWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrderProfitSnapshotScalarFieldEnum | Prisma.OrderProfitSnapshotScalarFieldEnum[]
 }
 
 /**

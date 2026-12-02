@@ -5,8 +5,9 @@
 import { hashPassword } from '../src/auth/password.ts';
 import { config } from '../src/config.ts';
 import { prisma } from '../src/db.ts';
+import { captureProfitSnapshot } from '../src/lib/profit-snapshot.ts';
 import { syncCodeSequences } from '../src/lib/sequence-sync.ts';
-import { parseDateOnly } from '../src/lib/time.ts';
+import { parseDateOnly, shanghaiDateKey } from '../src/lib/time.ts';
 
 async function main(): Promise<void> {
   if (config.isProduction) {
@@ -127,17 +128,18 @@ async function main(): Promise<void> {
   const demoCustomer = await prisma.customer.findUniqueOrThrow({ where: { code: 'CUS-0001' } });
   const dueDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
 
-  await prisma.order.upsert({
+  const demoOrder = await prisma.order.upsert({
     where: { orderNo: 'XZ-20261103-9001' },
     create: {
       orderNo: 'XZ-20261103-9001',
       customerId: demoCustomer.id,
       customerName: demoCustomer.name,
       customerContact: demoCustomer.contact,
-      dueDate: parseDateOnly(dueDate.toISOString().slice(0, 10)),
+      dueDate: parseDateOnly(shanghaiDateKey(dueDate)),
       remark: '演示订单：一单到底最小闭环',
       status: 'PENDING_PURCHASE',
       createdById: admin.id,
+      ownerId: admin.id,
       items: {
         create: [
           {
@@ -149,8 +151,37 @@ async function main(): Promise<void> {
         ],
       },
     },
-    update: {},
+    update: { ownerId: admin.id },
   });
+
+  const existingCreatedEvent = await prisma.timelineEvent.findFirst({
+    where: { orderId: demoOrder.id, type: 'ORDER_CREATED' },
+    select: { id: true },
+  });
+  if (!existingCreatedEvent) {
+    await prisma.timelineEvent.create({
+      data: {
+        orderId: demoOrder.id,
+        type: 'ORDER_CREATED',
+        actorId: admin.id,
+        payload: {
+          orderNo: demoOrder.orderNo,
+          externalOrderNo: demoOrder.externalOrderNo,
+          itemCount: 1,
+        },
+      },
+    });
+  }
+
+  const existingSnapshot = await prisma.orderProfitSnapshot.findFirst({
+    where: { orderId: demoOrder.id },
+    select: { id: true },
+  });
+  if (!existingSnapshot) {
+    await prisma.$transaction((tx) =>
+      captureProfitSnapshot(tx, demoOrder.id, 'ORDER_CREATED', admin.id),
+    );
+  }
 
   await prisma.productInventory.upsert({
     where: { productKey: '不锈钢法兰组件|dn50 / 8mm / 拉丝面' },

@@ -1,3 +1,4 @@
+import { config } from '../config.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import type { Order, OrderItem } from '../generated/prisma/client.ts';
 import type { OrderStatus, Role } from '../generated/prisma/enums.ts';
@@ -56,6 +57,7 @@ export function toOrderSummary(order: OrderWithItems, role: Role) {
   return {
     id: order.id,
     orderNo: order.orderNo,
+    externalOrderNo: order.externalOrderNo ?? null,
     customerId: order.customerId,
     customerName: order.customerName,
     customerContact: canSeeCustomerContact(role) ? order.customerContact : null,
@@ -210,6 +212,7 @@ function taskQuantity(
   action: OrderAction,
   quantities: FlowQuantities,
   productionQty: number,
+  platingAllocatableQty: number,
 ): number {
   const raw = (() => {
     switch (action) {
@@ -217,6 +220,8 @@ function taskQuantity(
         return quantities.orderQty;
       case 'record-arrival':
         return quantities.purchaseQty - quantities.arrivedQty;
+      case 'create-plating':
+        return platingAllocatableQty;
       case 'send-plating':
         return quantities.platingOutstandingQty;
       case 'receive-plating':
@@ -230,10 +235,12 @@ function taskQuantity(
         return productionQty - quantities.producedQty;
       case 'dispatch-qc':
         return quantities.producedQty;
-      case 'qc-entry':
-        return quantities.producedQty - quantities.inspectedQty;
+      case 'qc-entry': {
+        const uninspected = Math.max(0, quantities.producedQty - quantities.inspectedQty);
+        return uninspected + quantities.reworkPendingQty;
+      }
       case 'qc-decision':
-        return quantities.inspectedQty;
+        return quantities.undecidedQty;
       case 'dispatch-packing':
       case 'record-packing':
         return quantities.packableRemaining;
@@ -268,11 +275,28 @@ export function toTaskItem(
   if (!action) return null;
 
   const productionQty = order.productions.at(-1)?.quantity ?? 0;
+  const platingAllocatableQty = order.purchaseOrders.reduce(
+    (poAcc, po) =>
+      poAcc +
+      po.items
+        .filter((item) => item.platingRequired === true)
+        .reduce((itemAcc, item) => {
+          const arrived = item.arrivals
+            .filter((arrival) => !arrival.voidedAt)
+            .reduce((acc, arrival) => acc + arrival.quantity, 0);
+          const allocated = (item.platingOrders ?? []).reduce(
+            (acc, plating) => acc + plating.quantity,
+            0,
+          );
+          return itemAcc + Math.max(0, arrived - allocated);
+        }, 0),
+    0,
+  );
 
   return {
     ...toOrderSummaryWithStages(order, role, today),
     action,
-    taskQty: taskQuantity(action, quantities, productionQty),
+    taskQty: taskQuantity(action, quantities, productionQty, platingAllocatableQty),
   };
 }
 
@@ -369,6 +393,10 @@ export function toOrderDetail(
       inspectedQty: record.inspectedQty,
       qualifiedQty: record.qualifiedQty,
       unqualifiedQty: record.unqualifiedQty,
+      defectRatePercent: record.defectRatePercent.toFixed(2),
+      exceedsThreshold: record.exceedsThreshold,
+      defectReasonCode: record.defectReasonCode ?? null,
+      defectReasonNote: record.defectReasonNote ?? null,
       operatorName: record.operator.displayName,
       createdAt: record.createdAt.toISOString(),
       ...voidFields(record),
@@ -378,6 +406,7 @@ export function toOrderDetail(
             decision: decision.decision,
             releasedQty: decision.releasedQty,
             scrapQty: decision.scrapQty,
+            reason: decision.reason ?? null,
             decidedByName: record.decision!.decidedBy.displayName,
             createdAt: record.decision!.createdAt.toISOString(),
           }
@@ -501,6 +530,10 @@ export function toOrderDetail(
             inspectedQty: qc.inspectedQty,
             qualifiedQty: qc.qualifiedQty,
             unqualifiedQty: qc.unqualifiedQty,
+            defectRatePercent: qc.defectRatePercent.toFixed(2),
+            exceedsThreshold: qc.exceedsThreshold,
+            defectReasonCode: qc.defectReasonCode ?? null,
+            defectReasonNote: qc.defectReasonNote ?? null,
             round: qc.round,
             parentQcRecordId: qc.parentQcRecordId,
             operatorName: qc.operator.displayName,
@@ -512,6 +545,7 @@ export function toOrderDetail(
                   decision: activeDecision(qc)!.decision,
                   releasedQty: activeDecision(qc)!.releasedQty,
                   scrapQty: activeDecision(qc)!.scrapQty,
+                  reason: activeDecision(qc)!.reason ?? null,
                   decidedByName: qc.decision!.decidedBy.displayName,
                   createdAt: qc.decision!.createdAt.toISOString(),
                 }
@@ -520,6 +554,7 @@ export function toOrderDetail(
             pendingReinspection,
           }
         : null,
+      qcThresholdPercent: config.qcDefectThresholdPercent,
       // R12F：即使全部质检记录都被撤销（flow.qc 为 null），仍保留作废记录供录入台账灰显。
       qcRecords: mappedQcRecords,
       packing: {

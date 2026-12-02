@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
+import { cleanupExpiredIdempotencyKeys } from '../lib/idempotency.ts';
 import { cleanupDeletedAttachments } from './attachment-cleanup.ts';
 import { runDueDateReminders } from './due-reminders.ts';
 
@@ -42,6 +43,33 @@ export function startAttachmentCleanupJob(log: FastifyBaseLogger, intervalMs = H
       if (result.removed > 0) log.info(result, 'attachments.cleanup.removed');
     } catch (error) {
       log.error({ err: error }, 'attachments.cleanup.failed');
+    } finally {
+      running = false;
+    }
+  };
+
+  void tick();
+  const timer = setInterval(() => void tick(), intervalMs);
+  timer.unref();
+
+  return () => clearInterval(timer);
+}
+
+/** 每小时清理一次已过期的幂等键记录，防止 idempotency_requests 无限增长。 */
+export function startIdempotencyCleanupJob(
+  log: FastifyBaseLogger,
+  intervalMs = HOUR,
+): () => void {
+  let running = false;
+
+  const tick = async (): Promise<void> => {
+    if (running) return;
+    running = true;
+    try {
+      const result = await cleanupExpiredIdempotencyKeys();
+      if (result.removed > 0) log.info(result, 'idempotency.cleanup.removed');
+    } catch (error) {
+      log.error({ err: error }, 'idempotency.cleanup.failed');
     } finally {
       running = false;
     }

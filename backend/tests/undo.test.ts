@@ -282,6 +282,11 @@ describe('R12F 权限与窗口', () => {
     expect(expired.status).toBe(409);
     expect(expired.body.error?.code).toBe('UNDO_WINDOW_EXPIRED');
 
+    // 超出 10 分钟窗口后，管理员直接调用 /undo 也必须被拒绝（只能走 /correct 必填原因）。
+    const adminExpired = await admin('POST', `/api/v1/arrivals/${outside.arrivalId}/undo`);
+    expect(adminExpired.status).toBe(409);
+    expect(adminExpired.body.error?.code).toBe('UNDO_WINDOW_EXPIRED');
+
     // 管理员在窗口外仍可「修正」，但必须给原因。
     const missing = await admin('POST', `/api/v1/arrivals/${outside.arrivalId}/correct`, {});
     expect(missing.status).toBe(400);
@@ -413,6 +418,7 @@ describe('R12F 质检撤销', () => {
       inspectedQty: 100,
       qualifiedQty: 90,
       unqualifiedQty: 10,
+      defectReasonCode: 'SURFACE_DEFECT',
     });
     expect(again.status, JSON.stringify(again.body)).toBe(201);
     void orderId;
@@ -464,6 +470,7 @@ describe('R12F 质检撤销', () => {
       inspectedQty: 100,
       qualifiedQty: 90,
       unqualifiedQty: 10,
+      defectReasonCode: 'SURFACE_DEFECT',
     });
     expect(first.status).toBe(201);
     const parentId = first.body.data.flow.qc.id as string;

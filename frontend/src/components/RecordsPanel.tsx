@@ -4,7 +4,7 @@ import { ApiError, apiPost } from '../api/client';
 import type { OrderDetail, UndoMeta, VoidMeta } from '../api/types';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useExitClose } from '../hooks/useExitClose';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, qcDefectReasonLabel } from '../lib/format';
 import { generateUuid } from '../lib/uuid';
 import { toast } from './Toast';
 import { Button, InlineNotice } from './ui';
@@ -99,11 +99,25 @@ function collectRows(order: OrderDetail): RecordRow[] {
   }
 
   for (const record of order.flow.qcRecords ?? order.flow.qc?.records ?? []) {
+    const qcParts = [`检验 ${record.inspectedQty} · 合格 ${record.qualifiedQty}`];
+    if (record.unqualifiedQty > 0) {
+      qcParts.push(
+        `不合格 ${record.unqualifiedQty}（${record.defectRatePercent}%${record.exceedsThreshold ? ' 超阈' : ''}）`,
+      );
+      if (record.defectReasonCode) {
+        qcParts.push(
+          `${qcDefectReasonLabel(record.defectReasonCode)}${record.defectReasonNote ? `：${record.defectReasonNote}` : ''}`,
+        );
+      }
+    }
+    if (record.decision?.reason) {
+      qcParts.push(`决策说明：${record.decision.reason}`);
+    }
     rows.push(
       toRow(
         'qc-records',
         `质检 · 第 ${record.round} 轮`,
-        `检验 ${record.inspectedQty} · 合格 ${record.qualifiedQty}`,
+        qcParts.join(' · '),
         record,
       ),
     );

@@ -322,4 +322,39 @@ describe('多层级附件与清理（R17F）', () => {
     expect((await productionB('GET', `/api/v1/production/${productionId}/attachments`)).status).toBe(403);
     expect((await productionB('GET', `/api/v1/attachments/${prodAttachmentId}/download`)).status).toBe(403);
   });
+
+  it('无 Origin 或跨站恶意 Origin 的 multipart 上传被 403 拒绝（P0-1）', async () => {
+    const { orderId } = await createOrderAndPurchase();
+    const boundary = '----xuzao-csrf-boundary';
+    const payload = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="csrf.txt"\r\nContent-Type: text/plain\r\n\r\n`,
+      ),
+      Buffer.from('csrf test'),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+
+    const missingOrigin = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: {
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        cookie: adminCookie,
+      },
+      payload,
+    });
+    expect(missingOrigin.statusCode).toBe(403);
+
+    const evilOrigin = await app.inject({
+      method: 'POST',
+      url: `/api/v1/orders/${orderId}/attachments`,
+      headers: {
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        origin: 'https://evil.example',
+        cookie: adminCookie,
+      },
+      payload,
+    });
+    expect(evilOrigin.statusCode).toBe(403);
+  });
 });

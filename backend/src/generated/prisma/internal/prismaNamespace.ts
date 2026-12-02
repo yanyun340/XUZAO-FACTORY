@@ -427,6 +427,7 @@ export const ModelName = {
   TabletException: 'TabletException',
   ImportBatch: 'ImportBatch',
   TimelineEvent: 'TimelineEvent',
+  OrderProfitSnapshot: 'OrderProfitSnapshot',
   IdempotencyRequest: 'IdempotencyRequest',
   SequenceCounter: 'SequenceCounter'
 } as const
@@ -444,7 +445,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "adminUser" | "session" | "device" | "department" | "employee" | "customer" | "supplier" | "partSupplier" | "part" | "order" | "orderItem" | "purchaseOrder" | "purchaseItem" | "arrivalRecord" | "platingOrder" | "productionOrder" | "productionFeedback" | "qCRecord" | "qCDecision" | "packingRecord" | "shipmentRecord" | "partInventory" | "productInventory" | "inventoryLog" | "attachment" | "notification" | "auditLog" | "tabletException" | "importBatch" | "timelineEvent" | "idempotencyRequest" | "sequenceCounter"
+    modelProps: "adminUser" | "session" | "device" | "department" | "employee" | "customer" | "supplier" | "partSupplier" | "part" | "order" | "orderItem" | "purchaseOrder" | "purchaseItem" | "arrivalRecord" | "platingOrder" | "productionOrder" | "productionFeedback" | "qCRecord" | "qCDecision" | "packingRecord" | "shipmentRecord" | "partInventory" | "productInventory" | "inventoryLog" | "attachment" | "notification" | "auditLog" | "tabletException" | "importBatch" | "timelineEvent" | "orderProfitSnapshot" | "idempotencyRequest" | "sequenceCounter"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2668,6 +2669,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    OrderProfitSnapshot: {
+      payload: Prisma.$OrderProfitSnapshotPayload<ExtArgs>
+      fields: Prisma.OrderProfitSnapshotFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrderProfitSnapshotFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrderProfitSnapshotFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        findFirst: {
+          args: Prisma.OrderProfitSnapshotFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrderProfitSnapshotFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        findMany: {
+          args: Prisma.OrderProfitSnapshotFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>[]
+        }
+        create: {
+          args: Prisma.OrderProfitSnapshotCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        createMany: {
+          args: Prisma.OrderProfitSnapshotCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrderProfitSnapshotCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>[]
+        }
+        delete: {
+          args: Prisma.OrderProfitSnapshotDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        update: {
+          args: Prisma.OrderProfitSnapshotUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrderProfitSnapshotDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrderProfitSnapshotUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrderProfitSnapshotUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrderProfitSnapshotUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderProfitSnapshotPayload>
+        }
+        aggregate: {
+          args: Prisma.OrderProfitSnapshotAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrderProfitSnapshot>
+        }
+        groupBy: {
+          args: Prisma.OrderProfitSnapshotGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderProfitSnapshotGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrderProfitSnapshotCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderProfitSnapshotCountAggregateOutputType> | number
+        }
+      }
+    }
     IdempotencyRequest: {
       payload: Prisma.$IdempotencyRequestPayload<ExtArgs>
       fields: Prisma.IdempotencyRequestFieldRefs
@@ -2979,6 +3054,7 @@ export type PartScalarFieldEnum = (typeof PartScalarFieldEnum)[keyof typeof Part
 export const OrderScalarFieldEnum = {
   id: 'id',
   orderNo: 'orderNo',
+  externalOrderNo: 'externalOrderNo',
   customerId: 'customerId',
   customerName: 'customerName',
   customerContact: 'customerContact',
@@ -3108,6 +3184,10 @@ export const QCRecordScalarFieldEnum = {
   inspectedQty: 'inspectedQty',
   qualifiedQty: 'qualifiedQty',
   unqualifiedQty: 'unqualifiedQty',
+  defectRatePercent: 'defectRatePercent',
+  exceedsThreshold: 'exceedsThreshold',
+  defectReasonCode: 'defectReasonCode',
+  defectReasonNote: 'defectReasonNote',
   round: 'round',
   parentQcRecordId: 'parentQcRecordId',
   operatorId: 'operatorId',
@@ -3126,6 +3206,7 @@ export const QCDecisionScalarFieldEnum = {
   decision: 'decision',
   releasedQty: 'releasedQty',
   scrapQty: 'scrapQty',
+  reason: 'reason',
   decidedById: 'decidedById',
   createdAt: 'createdAt',
   voidedAt: 'voidedAt',
@@ -3302,6 +3383,25 @@ export const TimelineEventScalarFieldEnum = {
 } as const
 
 export type TimelineEventScalarFieldEnum = (typeof TimelineEventScalarFieldEnum)[keyof typeof TimelineEventScalarFieldEnum]
+
+
+export const OrderProfitSnapshotScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  version: 'version',
+  formulaVersion: 'formulaVersion',
+  triggerEvent: 'triggerEvent',
+  sales: 'sales',
+  purchaseCost: 'purchaseCost',
+  productionCost: 'productionCost',
+  platingCost: 'platingCost',
+  profit: 'profit',
+  marginPercent: 'marginPercent',
+  actorId: 'actorId',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderProfitSnapshotScalarFieldEnum = (typeof OrderProfitSnapshotScalarFieldEnum)[keyof typeof OrderProfitSnapshotScalarFieldEnum]
 
 
 export const IdempotencyRequestScalarFieldEnum = {
@@ -3814,6 +3914,7 @@ export type GlobalOmitConfig = {
   tabletException?: Prisma.TabletExceptionOmit
   importBatch?: Prisma.ImportBatchOmit
   timelineEvent?: Prisma.TimelineEventOmit
+  orderProfitSnapshot?: Prisma.OrderProfitSnapshotOmit
   idempotencyRequest?: Prisma.IdempotencyRequestOmit
   sequenceCounter?: Prisma.SequenceCounterOmit
 }

@@ -1,7 +1,13 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, apiDownload, apiGet, apiGetPage } from '../api/client';
-import type { Customer, OrderStatus, OrderSummary, PageMeta } from '../api/types';
+import type {
+  Customer,
+  OrderOwnerOption,
+  OrderStatus,
+  OrderSummary,
+  PageMeta,
+} from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import {
   ArrowRight,
@@ -45,6 +51,7 @@ export function OrdersPage() {
   const [queryInput, setQueryInput] = useState('');
   const [keyword, setKeyword] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [owners, setOwners] = useState<OrderOwnerOption[]>([]);
   const [customerId, setCustomerId] = useState(searchParams.get('customerId') ?? '');
   const [ownerId, setOwnerId] = useState(searchParams.get('ownerId') ?? '');
   const [from, setFrom] = useState(searchParams.get('from') ?? '');
@@ -62,6 +69,11 @@ export function OrdersPage() {
     apiGet<Customer[]>('/customers?page=1&pageSize=100')
       .then((rows) => {
         if (!cancelled) setCustomers(rows);
+      })
+      .catch(() => undefined);
+    apiGet<OrderOwnerOption[]>('/orders/owners')
+      .then((rows) => {
+        if (!cancelled) setOwners(rows);
       })
       .catch(() => undefined);
     return () => {
@@ -181,7 +193,7 @@ export function OrdersPage() {
             type="search"
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="搜索订单号、客户或产品"
+            placeholder="搜索订单号、外部单号、客户或产品"
             aria-label="搜索订单"
           />
           {queryInput ? (
@@ -215,6 +227,26 @@ export function OrdersPage() {
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="select-wrap">
+            <span className="select-wrap__label">负责人</span>
+            <select
+              className="select"
+              value={ownerId}
+              onChange={(event) => {
+                setOwnerId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">全部负责人</option>
+              {owners.map((owner) => (
+                <option key={owner.id} value={owner.id}>
+                  {owner.displayName}
+                  {owner.active ? '' : '（已停用）'}
                 </option>
               ))}
             </select>
@@ -350,7 +382,10 @@ export function OrdersPage() {
                 >
                   <span className="order-row__primary">
                     <strong className="order-row__no">{order.orderNo}</strong>
-                    <small className="order-row__customer">{order.customerName}</small>
+                    <small className="order-row__customer">
+                      {order.customerName}
+                      {order.externalOrderNo ? ` · 外部号 ${order.externalOrderNo}` : ''}
+                    </small>
                   </span>
 
                   <span className="order-row__product">
